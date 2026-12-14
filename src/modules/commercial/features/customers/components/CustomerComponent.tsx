@@ -86,10 +86,9 @@ export default function ClientRegister({ id, equipment }: { id: string; equipmen
   const [selectedService, setSelectedService] = useState<Service | null>(null);
   const [items, setItems] = useState<any>(null);
   const actualCompany = cookie.get('actualComp');
-  const URL = process.env.NEXT_PUBLIC_BASE_URL;
 
   const fetchItems = async () => {
-    const res = await fetch(`${URL}/api/services/items/report?actual=${actualCompany}`).then((e) => e.json());
+    const res = await fetch(`/api/services/items/report?actual=${actualCompany}`).then((e) => e.json());
     setItems(res?.data?.items ?? res?.items ?? []);
   };
 
@@ -111,14 +110,14 @@ export default function ClientRegister({ id, equipment }: { id: string; equipmen
     setUserId(user?.id ?? null);
   };
   const fetchemploy = async () => {
-    const res = await fetch(`${URL}/api/employees/table?actual=${actualCompany}&user=${userId}`).then((e) =>
+    const res = await fetch(`/api/employees/table?actual=${actualCompany}&user=${userId}`).then((e) =>
       e.json()
     );
     setEmploy(res?.data?.employees ?? res?.employees ?? []);
   };
 
   const fetchServices = async () => {
-    const resServices = await fetch(`${URL}/api/services?actual=${actualCompany}`).then((e) => e.json());
+    const resServices = await fetch(`/api/services?actual=${actualCompany}`).then((e) => e.json());
     const services = resServices?.data?.services ?? resServices?.services ?? [];
     const filteredServices = services.filter(
       (service: any) => service.customer_id.toString() === id && service.is_active === true

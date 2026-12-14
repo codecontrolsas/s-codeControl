@@ -35,7 +35,6 @@ export function DiagramForm({
   const [duration, setDuration] = useState<number>(0);
   const [succesDiagrams, setSuccesDiagrams] = useState<DiagramaToCreate[]>([]);
   const [errorsDiagrams, setErrorsDiagrams] = useState<ErrorToCreate[]>([]);
-  const URL = process.env.NEXT_PUBLIC_BASE_URL;
   const router = useRouter();
   useEffect(() => {
     if (fromDate && toDate) {
@@ -105,7 +104,7 @@ export function DiagramForm({
     toast.promise(
       async () => {
         const valueToSend = JSON.stringify(values);
-        const response = await fetch(`${URL}/api/employees/diagrams`, { method: 'POST', body: valueToSend });
+        const response = await fetch(`/api/employees/diagrams`, { method: 'POST', body: valueToSend });
         return response;
       },
       {
@@ -145,7 +144,7 @@ export function DiagramForm({
     toast.promise(
       async () => {
         const valueToSend = JSON.stringify(values);
-        const response = await fetch(`${URL}/api/employees/diagrams`, { method: 'PUT', body: valueToSend });
+        const response = await fetch(`/api/employees/diagrams`, { method: 'PUT', body: valueToSend });
         return response;
       },
       {

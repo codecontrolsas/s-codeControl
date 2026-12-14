@@ -63,7 +63,6 @@ export function useDailyReport({ reportData, allReport }: DailyReportProps) {
   const [filteredRow, setFilteredRow] = useState<DailyReportItem | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isDialogOpen2, setIsDialogOpen2] = useState(false);
-  const URL = process.env.NEXT_PUBLIC_BASE_URL;
 
   const formMethods = useForm<DailyReportItem>({
     resolver: zodResolver(dailyReportSchema),
@@ -87,7 +86,7 @@ export function useDailyReport({ reportData, allReport }: DailyReportProps) {
 
   // Fetch functions
   const fetchCompanyName = async () => {
-    const response = await fetch(`${URL}/api/company?actual=${company_id}`);
+    const response = await fetch(`/api/company?actual=${company_id}`);
     const data = await response.json();
     const name = data.data[0].company_name;
     const cData = data.data[0];
@@ -97,14 +96,14 @@ export function useDailyReport({ reportData, allReport }: DailyReportProps) {
   };
 
   async function fetchEmployees() {
-    const res = await fetch(`${URL}/api/employees/?actual=${company_id}`).then((e) => e.json());
+    const res = await fetch(`/api/employees/?actual=${company_id}`).then((e) => e.json());
     const employees = res?.data?.employees ?? res?.employees ?? [];
     setEmployees(employees);
     return employees;
   }
 
   async function fetchCustomers() {
-    const res = await fetch(`${URL}/api/company/customers/?actual=${company_id}`).then((e) =>
+    const res = await fetch(`/api/company/customers/?actual=${company_id}`).then((e) =>
       e.json()
     );
     const customers = res?.data?.customers ?? res?.customers ?? [];
@@ -115,7 +114,7 @@ export function useDailyReport({ reportData, allReport }: DailyReportProps) {
 
   async function fetchEquipment() {
     try {
-      const response = await fetch(`${URL}/api/equipment/?actual=${company_id}`);
+      const response = await fetch(`/api/equipment/?actual=${company_id}`);
       if (!response.ok) {
         throw new Error(`Error en la solicitud: ${response.statusText}`);
       }
@@ -130,7 +129,7 @@ export function useDailyReport({ reportData, allReport }: DailyReportProps) {
   }
 
   async function fetchServices() {
-    const res = await fetch(`${URL}/api/services?actual=${company_id}`).then((e) => e.json());
+    const res = await fetch(`/api/services?actual=${company_id}`).then((e) => e.json());
     const services = res?.data?.services ?? res?.services ?? [];
     const activeServices = services.filter((service: Services) => service.is_active);
     setServices(activeServices);
@@ -138,14 +137,14 @@ export function useDailyReport({ reportData, allReport }: DailyReportProps) {
   }
 
   async function fetchItems() {
-    const res = await fetch(`${URL}/api/services/items/report?actual=${company_id}`).then((e) => e.json());
+    const res = await fetch(`/api/services/items/report?actual=${company_id}`).then((e) => e.json());
     const items = res?.data?.items ?? res?.items ?? [];
     setItems(items);
     return items;
   }
 
   async function fetchDiagrams() {
-    const res = await fetch(`${URL}/api/employees/diagrams`).then((e) => e.json());
+    const res = await fetch(`/api/employees/diagrams`).then((e) => e.json());
     // La API responde `{ data: { data: [...] } }`: sin tomar el arreglo interno, `diagram.some` revienta al elegir un cliente.
     const raw = res?.data?.diagrams ?? res?.data?.data ?? res?.data ?? res?.diagrams ?? [];
     const diagrams = Array.isArray(raw) ? raw : [];
