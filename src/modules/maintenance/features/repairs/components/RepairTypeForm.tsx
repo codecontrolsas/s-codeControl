@@ -28,7 +28,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Textarea } from '@/shared/components/ui/textarea';
 import { criticidad } from './RepairSolicitudesTable/data';
 export function RepairTypeForm({ types_of_repairs }: { types_of_repairs: TypeOfRepair }) {
-  const URL = process.env.NEXT_PUBLIC_BASE_URL;
   const company_id = useLoggedUserStore((state) => state.actualCompany)?.id;
   const [filterText, setFilterText] = useState('');
   const [filterCriticidad, setFilterCriticidad] = useState('All');
@@ -64,7 +63,7 @@ export function RepairTypeForm({ types_of_repairs }: { types_of_repairs: TypeOfR
     toast.promise(
       async () => {
         try {
-          await fetch(`${URL}/api/repairs`, {
+          await fetch(`/api/repairs`, {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
@@ -88,7 +87,7 @@ export function RepairTypeForm({ types_of_repairs }: { types_of_repairs: TypeOfR
     toast.promise(
       async () => {
         try {
-          await fetch(`${URL}/api/repairs/${selectedRepair?.id}`, {
+          await fetch(`/api/repairs/${selectedRepair?.id}`, {
             method: 'PUT',
             headers: {
               'Content-Type': 'application/json',
@@ -114,7 +113,7 @@ export function RepairTypeForm({ types_of_repairs }: { types_of_repairs: TypeOfR
     toast.promise(
       async () => {
         try {
-          await fetch(`${URL}/api/repairs/${id}`, {
+          await fetch(`/api/repairs/${id}`, {
             method: 'DELETE',
           });
           router.refresh();

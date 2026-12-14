@@ -45,12 +45,11 @@ export default function DocumentView({ documentUrl, row, rowId, customerName, co
     const [isLoading, setIsLoading] = useState(true)
     const company_id = cookies.get('actualComp')
     // const supabase = createClientComponentClient()
-    const URL = process.env.NEXT_PUBLIC_BASE_URL
 
     useEffect(() => {
         const fetchData = async () => {
             try {
-                const res = await fetch(`${URL}/api/company?actual=${company_id}`).then(res => res.json())
+                const res = await fetch(`/api/company?actual=${company_id}`).then(res => res.json())
                 const data = res?.data ?? res ?? null
                 setDocumentData(data)
                 setIsLoading(false)

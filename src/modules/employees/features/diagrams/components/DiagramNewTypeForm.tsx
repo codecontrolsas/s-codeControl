@@ -15,7 +15,6 @@ import { Input } from '@/shared/components/ui/input';
 export function DiagramNewTypeForm({ selectedDiagram }: { selectedDiagram?: any }) {
   const company_id = cookies.get('actualComp');
   const isMounted = useRef(true);
-  const URL = process.env.NEXT_PUBLIC_BASE_URL;
   const NewDiagramType = z.object({
     name: z.string().min(1, { message: 'El nombre de la novedad no puede estar vacío' }),
     short_description: z.string().min(1, { message: 'La descripción dorta no puede estar vacía' }),
@@ -42,8 +41,8 @@ export function DiagramNewTypeForm({ selectedDiagram }: { selectedDiagram?: any 
   async function onSubmit(values: NewDiagramType) {
     const method = diagramToEdit ? 'PUT' : 'POST';
     const url = diagramToEdit
-      ? `${URL}/api/employees/diagrams/tipos`
-      : `${URL}/api/employees/diagrams/tipos?actual=${company_id}`;
+      ? `/api/employees/diagrams/tipos`
+      : `/api/employees/diagrams/tipos?actual=${company_id}`;
 
     toast.promise(
       async () => {

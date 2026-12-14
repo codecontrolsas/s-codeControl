@@ -83,11 +83,10 @@ export default function ServiceItemsForm({
   const [isEditing, setIsEditing] = useState(!!editingService);
   const [filteredItems, setFilteredItems] = useState<Item[]>([]);
   const [servicesData, setServicesData] = useState<Service[]>([]);
-  const URL = process.env.NEXT_PUBLIC_BASE_URL;
 
   const [loading, setLoading] = useState(true);
   const modified_company_id = company_id?.replace(/"/g, '');
-  // const { services } = await fetch(`${URL}/api/services?actual=${company_id}`).then((e) => e.json());
+  // const { services } = await fetch(`/api/services?actual=${company_id}`).then((e) => e.json());
   const form = useForm<Service>({
     resolver: zodResolver(isEditing ? EditItemSchema : ItemsSchema),
     defaultValues: {
@@ -103,7 +102,7 @@ export default function ServiceItemsForm({
   const router = useRouter();
   const fetchServices = async () => {
     try {
-      const servicesResponse = await fetch(`${URL}/api/services?actual=${company_id}`);
+      const servicesResponse = await fetch(`/api/services?actual=${company_id}`);
 
       if (!servicesResponse.ok) {
         throw new Error('Error al obtener los servicios');

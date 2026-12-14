@@ -103,13 +103,12 @@ export default function ViewDailysReports() {
     setItemsPerPage(value);
     setCurrentPage(1); // Reset to first page when items per page changes
   };
-  const URL = process.env.NEXT_PUBLIC_BASE_URL;
   const company_id = cookies.get("actualComp");
 
   async function fetchReports() {
     setIsLoading(true);
     try {
-      const response = await fetch(`${URL}/api/daily-report/table?actual=${company_id}`);
+      const response = await fetch(`/api/daily-report/table?actual=${company_id}`);
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`);
       }
@@ -185,7 +184,7 @@ export default function ViewDailysReports() {
   };
   const handleStatusChange = async (reportId: string, newStatus: boolean) => {
     try {
-      const response = await fetch(`${URL}/api/daily-report/?id=${reportId}`, {
+      const response = await fetch(`/api/daily-report/?id=${reportId}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
@@ -250,7 +249,7 @@ const [allReport, setAllreport] = useState<DailyReportData[]>([]);
 
   const handleSaveReport = async (updatedReport: DailyReportData) => {
     try {
-      const response = await fetch(`${URL}/api/daily-report/${updatedReport.id}`, {
+      const response = await fetch(`/api/daily-report/${updatedReport.id}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',

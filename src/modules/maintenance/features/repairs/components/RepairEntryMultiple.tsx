@@ -58,7 +58,6 @@ export default function RepairNewEntryMultiple({
   employee_id?: string | undefined;
   onReturn?: () => void;
 }) {
-  const URL = process.env.NEXT_PUBLIC_BASE_URL;
   const router = useRouter();
   const [allRepairs, setAllRepairs] = useState<FormValues>([]);
   const FormSchema = z.object({
@@ -200,7 +199,7 @@ export default function RepairNewEntryMultiple({
           }
 
           // Enviar las reparaciones a la API
-          const res = await fetch(`${URL}/api/repair_solicitud`, {
+          const res = await fetch(`/api/repair_solicitud`, {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
@@ -227,7 +226,12 @@ export default function RepairNewEntryMultiple({
       {
         loading: 'Creando solicitud de reparación...',
         success: 'Solicitud de reparación creada con éxito',
-        error: (err) => (err instanceof Error ? err.message : 'Hubo un error al crear la solicitud'),
+        error: (err) =>
+          err instanceof TypeError
+            ? 'No se pudo conectar con el servidor. Revisá la conexión e intentá de nuevo.'
+            : err instanceof Error
+              ? err.message
+              : 'Hubo un error al crear la solicitud',
       }
     );
   };

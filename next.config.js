@@ -12,6 +12,19 @@ const nextConfig = {
       '@radix-ui/react-icons'
     ]
   },
+  async redirects() {
+    // El dominio canónico es el apex. "www" existía como origen duplicado
+    // (los fetch de cliente apuntaban al apex y el navegador los bloqueaba
+    // por CORS, además de partir la sesión en dos hosts).
+    return [
+      {
+        source: '/:path*',
+        has: [{ type: 'host', value: 'www.codecontrol.com.ar' }],
+        destination: 'https://codecontrol.com.ar/:path*',
+        permanent: true
+      }
+    ]
+  },
   async headers() {
     // Áreas privadas: nunca deben indexarse aunque alguien enlace a ellas.
     const noindex = [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }]
