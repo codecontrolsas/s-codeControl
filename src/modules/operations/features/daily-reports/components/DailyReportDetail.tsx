@@ -23,9 +23,8 @@ export default function DailyReportDetail() {
   // Función para obtener los datos desde la API
   const fetchData = async () => {
     if (!company_id) return;
-    const URL = process.env.NEXT_PUBLIC_BASE_URL;
     try {
-      const response = await fetch(`${URL}/api/daily-report/daily-report-row/detail?actual=${company_id}`);
+      const response = await fetch(`/api/daily-report/daily-report-row/detail?actual=${company_id}`);
       const data = await response.json();
 
       const formattedData = data.dailyreportrows?.map((row: any) => ({

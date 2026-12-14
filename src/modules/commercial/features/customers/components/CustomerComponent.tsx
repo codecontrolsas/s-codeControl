@@ -19,8 +19,7 @@ import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Toaster, toast } from 'sonner';
 import { z } from 'zod';
-// TODO: Phase 8+ — Remove supabase import once auth.getUser() is replaced with NextAuth session
-import { supabaseBrowser } from '@/shared/lib/supabase/browser';
+import { fetchCurrentUser } from '@/shared/actions/auth';
 import { fetchCustomerById } from '@/modules/commercial/features/customers/actions.server';
 // import { columns } from '../app/dashboard/company/customers/action/columnsCustomers';
 import { EmployeesListColumns } from '@/modules/employees/features/list/components/columns';
@@ -87,10 +86,9 @@ export default function ClientRegister({ id, equipment }: { id: string; equipmen
   const [selectedService, setSelectedService] = useState<Service | null>(null);
   const [items, setItems] = useState<any>(null);
   const actualCompany = cookie.get('actualComp');
-  const URL = process.env.NEXT_PUBLIC_BASE_URL;
 
   const fetchItems = async () => {
-    const res = await fetch(`${URL}/api/services/items/report?actual=${actualCompany}`).then((e) => e.json());
+    const res = await fetch(`/api/services/items/report?actual=${actualCompany}`).then((e) => e.json());
     setItems(res?.data?.items ?? res?.items ?? []);
   };
 
@@ -108,21 +106,18 @@ export default function ClientRegister({ id, equipment }: { id: string; equipmen
   const filteredItems = items?.filter((item: any) => item.customer_service_id?.id === selectedService?.id);
 
   const fetchUser = async () => {
-    const supabase = supabaseBrowser();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    setUserId(user);
+    const user = await fetchCurrentUser();
+    setUserId(user?.id ?? null);
   };
   const fetchemploy = async () => {
-    const res = await fetch(`${URL}/api/employees/table?actual=${actualCompany}&user=${userId}`).then((e) =>
+    const res = await fetch(`/api/employees/table?actual=${actualCompany}&user=${userId}`).then((e) =>
       e.json()
     );
     setEmploy(res?.data?.employees ?? res?.employees ?? []);
   };
 
   const fetchServices = async () => {
-    const resServices = await fetch(`${URL}/api/services?actual=${actualCompany}`).then((e) => e.json());
+    const resServices = await fetch(`/api/services?actual=${actualCompany}`).then((e) => e.json());
     const services = resServices?.data?.services ?? resServices?.services ?? [];
     const filteredServices = services.filter(
       (service: any) => service.customer_id.toString() === id && service.is_active === true

@@ -46,7 +46,6 @@ const dateSchema = z
   });
 
 const ServiceTable = ({ services, customers, company_id }: ServiceTableProps) => {
-  const URL = process.env.NEXT_PUBLIC_BASE_URL;
   const [servicesData, setServicesData] = useState<Service[]>([]);
   const [loading, setLoading] = useState(true);
   const [editingService, setEditingService] = useState<Service | null>(null);
@@ -76,7 +75,7 @@ const ServiceTable = ({ services, customers, company_id }: ServiceTableProps) =>
   // useEffect(() => {
   const fetchServices = async () => {
     try {
-      const servicesResponse = await fetch(`${URL}/api/services?actual=${modified_company_id}`);
+      const servicesResponse = await fetch(`/api/services?actual=${modified_company_id}`);
 
       if (!servicesResponse.ok) {
         throw new Error('Error al obtener los servicios');
@@ -156,8 +155,8 @@ const ServiceTable = ({ services, customers, company_id }: ServiceTableProps) =>
                           {service.is_active ? 'Activo' : 'Inactivo'}
                         </Badge>
                       </TableCell>
-                      <TableCell>{format(service.service_start?.toString(), 'dd/MM/yyyy')}</TableCell>
-                      <TableCell>{format(service.service_validity, 'dd/MM/yyyy')}</TableCell>
+                      <TableCell>{service.service_start ? format(service.service_start.toString(), 'dd/MM/yyyy') : '-'}</TableCell>
+                      <TableCell>{service.service_validity ? format(service.service_validity, 'dd/MM/yyyy') : '-'}</TableCell>
                       <TableCell>
                         {
                           customers.find(
