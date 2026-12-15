@@ -29,6 +29,7 @@ export default async function ChecksList() {
         notes: c.notes,
         customer_name: c.customer?.name ?? null,
         supplier_name: c.supplier?.business_name ?? null,
+        payment_order_status: c.payment_order_payment?.payment_order.status ?? null,
       }))}
       bankAccounts={bankAccounts.map((a) => ({
         id: a.id,
