@@ -265,14 +265,35 @@ export default function VehicleMaintenanceChecklist({
 
     const answer = { ...data, kilometraje: kilometraje.normalized };
 
-    toast.promise(CreateNewFormAnswer(resetQrSelection ? form_Info[0].id : (params.id as string), answer), {
-      loading: 'Guardando...',
-      success: 'Checklist guardado correctamente',
-      error: 'Ocurrió un error al guardar el checklist',
-    });
+    const formId = resetQrSelection ? form_Info[0]?.id : (params.id as string);
+    if (!formId) {
+      toast.error('No se identificó el formulario a guardar. Volvé a abrir el checklist e intentá de nuevo.');
+      return;
+    }
+
+    // Esperar el alta antes de navegar: si el formulario se desmonta con la
+    // petición en vuelo, el navegador la aborta y el checklist no se guarda.
+    let result: Awaited<ReturnType<typeof CreateNewFormAnswer>>;
+    try {
+      result = await CreateNewFormAnswer(formId, answer);
+    } catch {
+      toast.error('Ocurrió un error al guardar el checklist. Revisá tu conexión e intentá de nuevo.');
+      return;
+    }
+
+    if (result.error) {
+      toast.error(result.error);
+      return;
+    }
+
+    toast.success('Checklist guardado correctamente');
+
     //Comparar el kilometraje con el del equipo y si es mayor actualizarlo
     if (equipment && kilometraje.value > Number(equipment.kilometer)) {
-      await updateVehicleKilometerFromChecklist(equipment.value, kilometraje.normalized);
+      const kmResult = await updateVehicleKilometerFromChecklist(equipment.value, kilometraje.normalized);
+      if (kmResult.error) {
+        toast.warning('El checklist se guardó, pero no se pudo actualizar el kilometraje del equipo.');
+      }
     }
 
     router.refresh();
