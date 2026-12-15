@@ -61,6 +61,29 @@ export const ALLOWED_TRANSITIONS: Record<CheckTypeValue, Record<CheckStatusValue
   },
 };
 
+/**
+ * Qué se puede editar de un cheque (TKT-915): es editable hasta que se le envía
+ * al proveedor, y eso ocurre al marcar como pagada la OP (ahí sale el mail).
+ *  - ALL: en cartera, se edita completo.
+ *  - WITHOUT_AMOUNT: entregado/endosado por una OP confirmada y sin pagar. El
+ *    monto no se toca porque ya forma parte del total de esa orden.
+ *  - NONE: enviado, cobrado, depositado, anulado, o entregado a mano sin OP.
+ */
+export type CheckEditScope = 'ALL' | 'WITHOUT_AMOUNT' | 'NONE';
+
+export function getCheckEditScope(check: {
+  type: CheckTypeValue;
+  status: CheckStatusValue;
+  paymentOrderStatus?: string | null;
+}): CheckEditScope {
+  if (check.status === 'PORTFOLIO') return 'ALL';
+  const handedOverStatus: CheckStatusValue = check.type === 'OWN' ? 'DELIVERED' : 'ENDORSED';
+  if (check.status === handedOverStatus && check.paymentOrderStatus === 'CONFIRMED') {
+    return 'WITHOUT_AMOUNT';
+  }
+  return 'NONE';
+}
+
 export function getNextStatuses(type: CheckTypeValue, current: CheckStatusValue): CheckStatusValue[] {
   return ALLOWED_TRANSITIONS[type][current] ?? [];
 }

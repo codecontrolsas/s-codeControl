@@ -19,7 +19,8 @@ import {
   deletePurchaseOrder,
 } from '../actions.server';
 import { formatCurrencyIn, formatDateUTC } from '@/shared/lib/utils/formatters';
-import { MoreHorizontal, Eye, Send, CheckCircle, XCircle, Ban, Trash2 } from 'lucide-react';
+import { isPurchaseOrderEditable } from '@/modules/purchasing/shared/purchase-order-edit';
+import { MoreHorizontal, Eye, Pencil, Send, CheckCircle, XCircle, Ban, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
@@ -89,6 +90,13 @@ function ActionsCell({ row }: { row: any }) {
             <Eye className="size-4 mr-2" /> Ver detalle
           </Link>
         </DropdownMenuItem>
+        {isPurchaseOrderEditable(status) && canUpdate && (
+          <DropdownMenuItem asChild>
+            <Link href={`/dashboard/purchasing/orders/${id}/edit`}>
+              <Pencil className="size-4 mr-2" /> Editar
+            </Link>
+          </DropdownMenuItem>
+        )}
         <DropdownMenuSeparator />
         {status === 'DRAFT' && canUpdate && (
           <DropdownMenuItem onClick={() => handleAction(() => submitForApproval(id), 'Enviada a aprobación')}>
