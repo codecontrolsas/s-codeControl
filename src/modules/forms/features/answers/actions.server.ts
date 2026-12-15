@@ -101,16 +101,39 @@ export const fetchFormAnswersByFormId = async (formId: string) => {
 
 // --- Mutations ---
 
-export const CreateNewFormAnswer = async (formId: string, formAnswer: any) => {
-  // getActionContext not needed — no companyId guard in original
-  const data = await prisma.form_answers.create({
-    data: {
-      form_id: formId,
-      answer: formAnswer,
-    },
-  });
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-  return data;
+export const CreateNewFormAnswer = async (formId: string, formAnswer: any) => {
+  // Devuelve { data, error } como insertFormAnswer: si el alta falla, el error
+  // tiene que llegarle al formulario para que no navegue como si hubiera
+  // guardado (y no pierda lo cargado). Los errores de server actions no
+  // exponen el mensaje crudo al cliente en producción, por eso el retorno
+  // estructurado.
+  if (!formId || !UUID_RE.test(formId)) {
+    console.error('CreateNewFormAnswer: formId inválido', { formId });
+    return { data: null, error: 'No se identificó el formulario a guardar. Volvé a abrir el checklist e intentá de nuevo.' };
+  }
+
+  if (!formAnswer || typeof formAnswer !== 'object') {
+    console.error('CreateNewFormAnswer: respuesta inválida', { formId });
+    return { data: null, error: 'La respuesta del checklist está vacía. Completá el formulario e intentá de nuevo.' };
+  }
+
+  try {
+    const data = await prisma.form_answers.create({
+      data: {
+        form_id: formId,
+        answer: formAnswer,
+      },
+    });
+    return { data, error: null };
+  } catch (error) {
+    console.error('Error creating form answer:', error);
+    return {
+      data: null,
+      error: 'No se pudo guardar el checklist. Revisá tu conexión y tocá Guardar otra vez: no se sale de esta pantalla hasta que guarde.',
+    };
+  }
 };
 
 export const insertFormAnswer = async (formId: string, answer: any) => {
