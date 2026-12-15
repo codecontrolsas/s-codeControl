@@ -13,7 +13,9 @@ import {
   cancelPurchaseOrder,
 } from '@/modules/purchasing/features/purchase-orders/list/actions.server';
 import { formatCurrencyIn, formatDateUTC } from '@/shared/lib/utils/formatters';
-import { Send, CheckCircle, XCircle, Ban } from 'lucide-react';
+import { isPurchaseOrderEditable } from '@/modules/purchasing/shared/purchase-order-edit';
+import { Send, CheckCircle, XCircle, Ban, Pencil } from 'lucide-react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { toast } from 'sonner';
 import BackButton from '@/shared/components/common/BackButton';
@@ -99,6 +101,13 @@ export default function PurchaseOrderDetail({ order, linkedExpenses = [], attach
           <PurchaseOrderPDFButton order={order} />
           {(status === 'DRAFT' || status === 'PENDING_APPROVAL') && (
             <PriceReviewButton documentId={order.id} type="order" />
+          )}
+          {isPurchaseOrderEditable(status) && canUpdate && (
+            <Button size="sm" variant="outline" asChild>
+              <Link href={`/dashboard/purchasing/orders/${order.id}/edit`}>
+                <Pencil className="size-4 mr-1" /> Editar
+              </Link>
+            </Button>
           )}
           {status === 'DRAFT' && canUpdate && (
             <Button size="sm" onClick={() => handleAction(() => submitForApproval(order.id), 'Enviada a aprobación')}>

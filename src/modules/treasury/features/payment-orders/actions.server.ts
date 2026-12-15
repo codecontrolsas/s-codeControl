@@ -20,6 +20,7 @@ import {
   type PaymentOrderFormData,
 } from '../../shared/payment-order-validators';
 import { CHECK_STATUS_LABELS } from '../../shared/validators';
+import { paymentsMatchNet } from '../../shared/payment-order-balance';
 import { sendPaymentOrderPaidEmail } from './shared/email/sendPaymentOrderPaidEmail';
 import {
   getCreditNoteAmountsByInvoice,
@@ -1038,6 +1039,13 @@ export async function confirmPaymentOrder(id: string) {
     });
     if (!order) return { error: 'Orden no encontrada' };
     if (order.status !== 'DRAFT') return { error: 'Solo se pueden confirmar órdenes en borrador' };
+
+    // Editar el monto de un cheque puede descuadrar una OP en borrador (TKT-915).
+    if (!paymentsMatchNet(order)) {
+      return {
+        error: 'Los pagos no suman el neto a pagar. Editá la orden para ajustar los importes antes de confirmarla.',
+      };
+    }
 
     // Validaciones previas (fallan fuera de transacción para mensajes claros)
     for (const p of order.payments) {

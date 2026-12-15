@@ -4,7 +4,7 @@ import { useForm, useFieldArray, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { purchaseOrderSchema } from '@/modules/purchasing/shared/validators';
-import { createPurchaseOrder } from '@/modules/purchasing/features/purchase-orders/list/actions.server';
+import { createPurchaseOrder, updatePurchaseOrder } from '@/modules/purchasing/features/purchase-orders/list/actions.server';
 import { Button } from '@/shared/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/shared/components/ui/card';
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/shared/components/ui/form';
@@ -27,14 +27,16 @@ interface Props {
   products: { id: string; code: string; name: string; cost_price: any; vat_rate: any; unit_of_measure: string }[];
   /** Última cotización USD de la empresa, para precargar el TC de una OC en dólares. */
   latestUsdRate?: number | null;
+  /** Orden a editar (TKT-915). Sin esto el formulario crea una nueva. */
+  order?: { id: string; values: FormValues; has_imputations: boolean };
 }
 
-export default function PurchaseOrderForm({ suppliers, products, latestUsdRate }: Props) {
+export default function PurchaseOrderForm({ suppliers, products, latestUsdRate, order }: Props) {
   const router = useRouter();
 
   const form = useForm<FormValues>({
     resolver: zodResolver(purchaseOrderSchema),
-    defaultValues: {
+    defaultValues: order?.values ?? {
       supplier_id: '',
       issue_date: new Date().toISOString().split('T')[0],
       expected_delivery_date: '',
@@ -87,15 +89,17 @@ export default function PurchaseOrderForm({ suppliers, products, latestUsdRate }
   const onSubmit = async (values: FormValues) => {
     toast.promise(
       async () => {
-        const result = await createPurchaseOrder(values as any);
+        const result = order
+          ? await updatePurchaseOrder(order.id, values)
+          : await createPurchaseOrder(values as any);
         if (result.error) throw new Error(result.error);
-        router.push('/dashboard/purchasing?tab=orders');
+        router.push(order ? `/dashboard/purchasing/orders/${order.id}` : '/dashboard/purchasing?tab=orders');
         router.refresh();
       },
       {
-        loading: 'Creando orden de compra...',
-        success: 'Orden de compra creada',
-        error: (err) => err?.message || 'Error al crear orden de compra',
+        loading: order ? 'Guardando cambios...' : 'Creando orden de compra...',
+        success: order ? 'Orden de compra actualizada' : 'Orden de compra creada',
+        error: (err) => err?.message || `Error al ${order ? 'actualizar' : 'crear'} orden de compra`,
       }
     );
   };
@@ -115,7 +119,13 @@ export default function PurchaseOrderForm({ suppliers, products, latestUsdRate }
                   onValueChange={field.onChange}
                   placeholder="Seleccionar proveedor"
                   searchPlaceholder="Buscar proveedor..."
+                  disabled={order?.has_imputations}
                 />
+                {order?.has_imputations && (
+                  <p className="text-xs text-muted-foreground">
+                    Tiene facturas o gastos imputados: no se puede cambiar el proveedor ni la moneda.
+                  </p>
+                )}
                 <FormMessage />
               </FormItem>
             )} />
@@ -138,6 +148,7 @@ export default function PurchaseOrderForm({ suppliers, products, latestUsdRate }
                 <FormLabel>Moneda</FormLabel>
                 <Select
                   value={field.value}
+                  disabled={order?.has_imputations}
                   onValueChange={(v) => {
                     field.onChange(v);
                     form.setValue('exchange_rate', v === 'ARS' ? 1 : latestUsdRate && latestUsdRate > 1 ? latestUsdRate : 0);
@@ -293,7 +304,9 @@ export default function PurchaseOrderForm({ suppliers, products, latestUsdRate }
         <div className="flex justify-end gap-4">
           <Button type="button" variant="outline" onClick={() => router.back()}>Cancelar</Button>
           <Button type="submit" disabled={form.formState.isSubmitting}>
-            {form.formState.isSubmitting ? 'Creando...' : 'Crear orden de compra'}
+            {order
+              ? form.formState.isSubmitting ? 'Guardando...' : 'Guardar cambios'
+              : form.formState.isSubmitting ? 'Creando...' : 'Crear orden de compra'}
           </Button>
         </div>
       </form>

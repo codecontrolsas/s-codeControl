@@ -13,7 +13,15 @@ import {
   buildTextFiltersWhere,
   buildDateRangeFiltersWhere,
 } from '@/shared/components/data-table/helpers';
+import { recalcInvoicingStatus } from '@/shared/lib/recalc-invoicing-status';
+import {
+  buildPurchaseOrderLines,
+  EDITABLE_PURCHASE_ORDER_STATUSES,
+  isPurchaseOrderEditable,
+} from '@/modules/purchasing/shared/purchase-order-edit';
+import { purchaseOrderSchema } from '@/modules/purchasing/shared/validators';
 import { revalidatePath } from 'next/cache';
+import type { z } from 'zod';
 
 // ============================================================
 // QUERIES
@@ -309,25 +317,7 @@ export async function createPurchaseOrder(data: {
     const nextNumber = (lastOrder?.number || 0) + 1;
     const fullNumber = `OC-${String(nextNumber).padStart(5, '0')}`;
 
-    // Calculate line totals
-    const lines = data.lines.map((line) => {
-      const subtotal = line.quantity * line.unit_cost;
-      const vatAmount = subtotal * (line.vat_rate / 100);
-      return {
-        product_id: line.product_id || null,
-        description: line.description,
-        quantity: line.quantity,
-        unit_cost: line.unit_cost,
-        vat_rate: line.vat_rate,
-        vat_amount: Math.round(vatAmount * 1000) / 1000,
-        subtotal: Math.round(subtotal * 1000) / 1000,
-        total: Math.round((subtotal + vatAmount) * 1000) / 1000,
-      };
-    });
-
-    const subtotal = lines.reduce((sum, l) => sum + l.subtotal, 0);
-    const vatAmount = lines.reduce((sum, l) => sum + l.vat_amount, 0);
-    const total = lines.reduce((sum, l) => sum + l.total, 0);
+    const { lines, subtotal, vatAmount, total } = buildPurchaseOrderLines(data.lines);
 
     const order = await prisma.purchase_orders.create({
       data: {
@@ -355,6 +345,147 @@ export async function createPurchaseOrder(data: {
   } catch (error) {
     console.error('Error creating purchase order:', error);
     return { data: null, error: String(error) };
+  }
+}
+
+/** Comprobantes imputados a la OC: atan su proveedor y su moneda. */
+async function countOrderImputations(orderId: string) {
+  const [invoices, expenses] = await Promise.all([
+    prisma.purchase_invoices.count({ where: { purchase_order_id: orderId, status: { not: 'CANCELLED' } } }),
+    prisma.expenses.count({ where: { purchase_order_id: orderId, status: { not: 'CANCELLED' } } }),
+  ]);
+  return invoices + expenses;
+}
+
+/** OC para el formulario de edición, o null si no existe en la empresa activa. */
+export async function getPurchaseOrderForEdit(id: string) {
+  const { companyId } = await getActionContext();
+  if (!companyId) return null;
+
+  const order = await prisma.purchase_orders.findFirst({
+    where: { id, company_id: companyId },
+    include: {
+      supplier: { select: { id: true, code: true, business_name: true } },
+      lines: { include: { product: { select: { id: true, code: true, name: true, unit_of_measure: true } } } },
+    },
+  });
+  if (!order) return null;
+
+  const toDateInput = (d: Date | null) => (d ? d.toISOString().slice(0, 10) : '');
+  return {
+    id: order.id,
+    full_number: order.full_number,
+    status: order.status,
+    supplier: order.supplier,
+    /** Con comprobantes imputados no se puede cambiar el proveedor ni la moneda. */
+    has_imputations: (await countOrderImputations(id)) > 0,
+    products: order.lines.flatMap((l) =>
+      l.product ? [{ ...l.product, cost_price: Number(l.unit_cost), vat_rate: Number(l.vat_rate) }] : []
+    ),
+    values: {
+      supplier_id: order.supplier_id,
+      issue_date: toDateInput(order.issue_date),
+      expected_delivery_date: toDateInput(order.expected_delivery_date),
+      payment_conditions: order.payment_conditions ?? '',
+      delivery_address: order.delivery_address ?? '',
+      delivery_notes: order.delivery_notes ?? '',
+      notes: order.notes ?? '',
+      currency: order.currency as 'ARS' | 'USD',
+      exchange_rate: Number(order.exchange_rate),
+      lines: order.lines.map((l) => ({
+        product_id: l.product_id ?? '',
+        description: l.description,
+        quantity: Number(l.quantity),
+        unit_cost: Number(l.unit_cost),
+        vat_rate: Number(l.vat_rate),
+      })),
+    },
+  };
+}
+
+/**
+ * Edita una OC que todavía no se envió al proveedor (TKT-915): en borrador o
+ * pendiente de aprobación. Conserva número y estado.
+ */
+export async function updatePurchaseOrder(id: string, data: z.input<typeof purchaseOrderSchema>) {
+  const { companyId } = await getActionContext();
+  if (!companyId) return { error: 'No company selected' };
+
+  const parsed = purchaseOrderSchema.safeParse(data);
+  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? 'Datos inválidos' };
+  const values = parsed.data;
+
+  try {
+    await requirePermission('compras.update');
+    const current = await prisma.purchase_orders.findFirst({
+      where: { id, company_id: companyId },
+      select: { status: true, supplier_id: true, currency: true },
+    });
+    if (!current) return { error: 'Orden de compra no encontrada' };
+    if (!isPurchaseOrderEditable(current.status)) {
+      return { error: 'La orden ya fue aprobada o cancelada: no se puede editar' };
+    }
+
+    const supplierChanged = values.supplier_id !== current.supplier_id;
+    const imputations = await countOrderImputations(id);
+    if (imputations > 0 && (supplierChanged || values.currency !== current.currency)) {
+      return {
+        error: 'La orden tiene facturas o gastos imputados: desvinculalos para cambiar el proveedor o la moneda',
+      };
+    }
+    if (supplierChanged) {
+      const supplier = await prisma.suppliers.findFirst({
+        where: { id: values.supplier_id, company_id: companyId },
+        select: { id: true },
+      });
+      if (!supplier) return { error: 'El proveedor no existe' };
+    }
+
+    const { lines, subtotal, vatAmount, total } = buildPurchaseOrderLines(values.lines);
+
+    await prisma.$transaction(async (tx) => {
+      // El estado va en el where: si la aprobaron mientras se editaba, el
+      // proveedor ya recibió la versión anterior y no se pisa.
+      const updated = await tx.purchase_orders.updateMany({
+        where: { id, company_id: companyId, status: { in: [...EDITABLE_PURCHASE_ORDER_STATUSES] } },
+        data: {
+          supplier_id: values.supplier_id,
+          issue_date: new Date(values.issue_date),
+          expected_delivery_date: values.expected_delivery_date ? new Date(values.expected_delivery_date) : null,
+          payment_conditions: values.payment_conditions || null,
+          delivery_address: values.delivery_address || null,
+          delivery_notes: values.delivery_notes || null,
+          notes: values.notes || null,
+          currency: values.currency,
+          exchange_rate: values.currency === 'ARS' ? 1 : values.exchange_rate,
+          subtotal,
+          vat_amount: vatAmount,
+          total,
+        },
+      });
+      if (updated.count === 0) {
+        throw new Error('La orden cambió de estado mientras la editabas. Recargá la página.');
+      }
+
+      // Las líneas se rehacen enteras: remitos y facturas recién se vinculan a
+      // ellas con la OC aprobada. Si alguna ya lo estuviera, no se tocan.
+      const line = { purchase_order_line: { order_id: id } };
+      const linked =
+        (await tx.receiving_note_lines.count({ where: line })) + (await tx.purchase_invoice_lines.count({ where: line }));
+      if (linked > 0) throw new Error('La orden tiene remitos o facturas vinculados a sus líneas: no se puede editar');
+
+      await tx.purchase_order_lines.deleteMany({ where: { order_id: id } });
+      await tx.purchase_order_lines.createMany({ data: lines.map((l) => ({ ...l, order_id: id })) });
+    });
+
+    if (imputations > 0) await recalcInvoicingStatus(id);
+
+    revalidatePath('/dashboard/purchasing');
+    revalidatePath(`/dashboard/purchasing/orders/${id}`);
+    return { error: null };
+  } catch (error) {
+    console.error('Error updating purchase order:', error);
+    return { error: error instanceof Error ? error.message : String(error) };
   }
 }
 

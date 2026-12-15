@@ -59,7 +59,7 @@ test.describe('compras: órdenes de compra', () => {
     orderA = await createPurchaseOrderViaUi(page, lineA);
     await expect(page.getByText('Borrador').first()).toBeVisible();
     await expect(page.getByText(FIXED_SUPPLIER).first()).toBeVisible();
-    await expect(page.getByText('$1210.00').first()).toBeVisible();
+    await expect(page.getByText(/1\.210,00/).first()).toBeVisible();
   });
 
   test('un adjunto queda en el bucket privado y se abre con una URL firmada con el mismo contenido', async ({ page }) => {
@@ -111,14 +111,38 @@ test.describe('compras: órdenes de compra', () => {
     await button.click();
   }
 
-  test('flujo de estados: enviar a aprobación, aprobar y cancelar', async ({ page }) => {
+  /** Cambia la cantidad de la primera línea desde "Editar" y vuelve al detalle. */
+  async function editQuantity(page: Page, orderId: string, quantity: string) {
+    await clickHydrated(page.getByRole('link', { name: 'Editar' }));
+    await expect(page).toHaveURL(new RegExp(`/orders/${orderId}/edit$`));
+    const save = page.getByRole('button', { name: 'Guardar cambios' });
+    await hydrated(save);
+    await page.getByRole('row').nth(1).getByRole('spinbutton').nth(0).fill(quantity);
+    await save.click();
+    await expect(page.getByText('Orden de compra actualizada').first()).toBeVisible();
+    await expect(page).toHaveURL(new RegExp(`/orders/${orderId}$`));
+  }
+
+  test('flujo de estados: editar hasta aprobar (TKT-915), aprobar y cancelar', async ({ page }) => {
     orderB = await createPurchaseOrderViaUi(page, lineB);
+    await editQuantity(page, orderB, '3');
+    await expect(page.getByText(/1\.815,00/).first()).toBeVisible();
+    await expect(page.getByText('Borrador').first()).toBeVisible();
+
     await actionButton(page, 'Enviar a aprobación');
     await expect(page.getByText('Enviada a aprobación').first()).toBeVisible();
     await expect(page.getByText('Pendiente de aprobación').first()).toBeVisible();
+    await editQuantity(page, orderB, '4');
+    await expect(page.getByText(/2\.420,00/).first()).toBeVisible();
+    await expect(page.getByText('Pendiente de aprobación').first()).toBeVisible();
+
     await actionButton(page, 'Aprobar');
     await expect(page.getByText(/OC aprobada\. El proveedor no tiene email/).first()).toBeVisible();
     await expect(page.getByText('Aprobada', { exact: true }).first()).toBeVisible();
+    // Aprobada = enviada al proveedor: sin botón, y la URL directa vuelve al detalle.
+    await expect(page.getByRole('link', { name: 'Editar' })).toHaveCount(0);
+    await page.goto(`/dashboard/purchasing/orders/${orderB}/edit`);
+    await expect(page).toHaveURL(new RegExp(`/orders/${orderB}$`));
     await actionButton(page, 'Cancelar');
     await expect(page.getByText('Cancelada', { exact: true }).first()).toBeVisible();
   });

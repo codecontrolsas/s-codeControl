@@ -39,8 +39,11 @@ import {
   CHECK_STATUS_LABELS,
   CHECK_TYPE_LABELS,
 } from '../../../shared/validators';
+import { usePermissions } from '@/shared/hooks/usePermissions';
 import {
+  getCheckEditScope,
   getNextStatuses,
+  type CheckEditScope,
   type CheckStatusValue,
   type CheckTypeValue,
 } from '../../../shared/check-validators';
@@ -63,6 +66,8 @@ interface CheckRow {
   supplier_id: string | null;
   customer_name: string | null;
   supplier_name: string | null;
+  /** Estado de la OP confirmada que entregó o endosó el cheque, si hay. */
+  payment_order_status: string | null;
   notes: string | null;
 }
 
@@ -79,6 +84,9 @@ interface Props {
 
 const today = () => new Date().toISOString().slice(0, 10);
 
+const editScopeOf = (c: CheckRow) =>
+  getCheckEditScope({ type: c.type, status: c.status, paymentOrderStatus: c.payment_order_status });
+
 function statusVariant(status: CheckStatusValue): 'default' | 'secondary' | 'outline' | 'destructive' {
   if (status === 'CLEARED' || status === 'CASHED') return 'default';
   if (status === 'REJECTED' || status === 'VOIDED') return 'destructive';
@@ -89,10 +97,13 @@ function statusVariant(status: CheckStatusValue): 'default' | 'secondary' | 'out
 export function ChecksClient({ checks, bankAccounts }: Props) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  const { can } = usePermissions();
+  const canUpdate = can('tesoreria.update');
   const [tab, setTab] = useState<CheckTypeValue>('THIRD_PARTY');
 
   const [createDialog, setCreateDialog] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
+  const [editScope, setEditScope] = useState<CheckEditScope>('ALL');
   const [createForm, setCreateForm] = useState({
     type: 'THIRD_PARTY' as CheckTypeValue,
     check_number: '',
@@ -122,6 +133,7 @@ export function ChecksClient({ checks, bankAccounts }: Props) {
 
   const openCreate = (type: CheckTypeValue) => {
     setEditId(null);
+    setEditScope('ALL');
     setCreateForm({
       type,
       check_number: '',
@@ -141,6 +153,7 @@ export function ChecksClient({ checks, bankAccounts }: Props) {
 
   const openEdit = (check: CheckRow) => {
     setEditId(check.id);
+    setEditScope(editScopeOf(check));
     setCreateForm({
       type: check.type,
       check_number: check.check_number,
@@ -176,12 +189,14 @@ export function ChecksClient({ checks, bankAccounts }: Props) {
         supplier_id: null,
         notes: createForm.notes.trim() || null,
       };
-      const result = editId ? await updateCheck(editId, payload) : await createCheck(payload);
+      const updated = editId ? await updateCheck(editId, payload) : null;
+      const result = updated ?? (await createCheck(payload));
       if (result.error) {
         toast.error(result.error);
         return;
       }
       toast.success(editId ? 'Cheque actualizado' : 'Cheque creado');
+      if (updated?.warning) toast.warning(updated.warning);
       setCreateDialog(false);
       setEditId(null);
       router.refresh();
@@ -225,6 +240,7 @@ export function ChecksClient({ checks, bankAccounts }: Props) {
   const needsBankAccount = statusForm.status === 'DEPOSITED';
   const needsEndorse = statusForm.status === 'ENDORSED';
   const needsRejection = statusForm.status === 'REJECTED';
+  const amountLocked = editScope === 'WITHOUT_AMOUNT';
 
   return (
     <div className="space-y-4">
@@ -265,7 +281,7 @@ export function ChecksClient({ checks, bankAccounts }: Props) {
                 ) : (
                   filtered.map((c) => {
                     const canTransition = getNextStatuses(c.type, c.status).length > 0;
-                    const canEdit = c.type === 'OWN' && c.status === 'PORTFOLIO';
+                    const canEdit = canUpdate && editScopeOf(c) !== 'NONE';
                     return (
                       <TableRow key={c.id}>
                         <TableCell className="font-mono">{c.check_number}</TableCell>
@@ -331,7 +347,9 @@ export function ChecksClient({ checks, bankAccounts }: Props) {
             </DialogTitle>
             <DialogDescription>
               {editId
-                ? 'Modificá los datos del cheque propio en cartera.'
+                ? amountLocked
+                  ? 'La orden de pago está confirmada: podés corregir los datos, pero no el monto ni el beneficiario.'
+                  : 'Modificá los datos del cheque en cartera.'
                 : `Registrá un cheque ${createForm.type === 'OWN' ? 'propio emitido' : 'recibido de tercero'}. Se crea en estado "En cartera".`}
             </DialogDescription>
           </DialogHeader>
@@ -353,6 +371,7 @@ export function ChecksClient({ checks, bankAccounts }: Props) {
                 type="number"
                 step="0.01"
                 value={createForm.amount}
+                disabled={amountLocked}
                 onChange={(e) => setCreateForm((f) => ({ ...f, amount: e.target.value }))}
               />
             </div>
@@ -420,6 +439,7 @@ export function ChecksClient({ checks, bankAccounts }: Props) {
               <Label>Beneficiario (opcional)</Label>
               <Input
                 value={createForm.payee_name}
+                disabled={amountLocked}
                 onChange={(e) => setCreateForm((f) => ({ ...f, payee_name: e.target.value }))}
               />
             </div>

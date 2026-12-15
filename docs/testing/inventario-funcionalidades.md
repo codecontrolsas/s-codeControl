@@ -111,7 +111,7 @@ Estado: ⬜ pendiente · ✅ hecho · ➖ justificado sin test.
 | Formularios | Crear un tipo de checklist, completarlo, ver respuestas, eliminar (H-32) | ⬜ sin alta por pantalla y sin tipos de checklist en la empresa QA: hace falta ampliar el seed |
 | Compras | Proveedores: alta con cheque y cuenta bancaria, detalle con los métodos de pago, edición (`purchasing/proveedores.spec.ts`) | ✅ |
 | Compras | Proveedores: baja / eliminar (H-35) | ➖ la app no lo ofrece; el proveedor de prueba queda activo |
-| Compras | Órdenes de compra: alta, estados enviar a aprobación > aprobar (sin email del proveedor: no hay mail) > cancelar, eliminar un borrador (`purchasing/ordenes.spec.ts`) | ✅ |
+| Compras | Órdenes de compra: alta, editar en borrador y pendiente de aprobación (TKT-915), estados enviar a aprobación > aprobar (sin email del proveedor: no hay mail) > cancelar, eliminar un borrador (`purchasing/ordenes.spec.ts`) | ✅ |
 | Compras | Órdenes de compra: adjunto PDF en el bucket privado `purchase-orders`: objeto en la ruta `<empresa>/<orden>/`, "Ver" abre la URL firmada con el mismo contenido, la ruta sin firma no se lee, eliminar el adjunto lo borra del bucket | ✅ |
 | Compras | Órdenes de compra: rechazar, imputar facturas/gastos, PDF de la orden, revisión de precios | ➖ fuera del alcance acordado |
 | Compras | Órdenes de compra: eliminar una orden con adjunto borra el archivo (H-37) | ⬜ `test.fixme`: igual que producción |
