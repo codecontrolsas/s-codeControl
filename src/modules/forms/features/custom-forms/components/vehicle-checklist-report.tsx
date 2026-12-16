@@ -1,6 +1,6 @@
 'use client';
 
-import { format, startOfDay, endOfDay, startOfWeek, endOfWeek, addDays, addWeeks, isSameDay, isWithinInterval } from 'date-fns';
+import { format, startOfDay, endOfDay, startOfWeek, endOfWeek, addDays, addWeeks } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { CalendarIcon, CheckCircle2, Clock, FileDown, Truck } from 'lucide-react';
 import { useState } from 'react';
@@ -16,6 +16,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/components/ui/table';
 import { cn } from '@/shared/lib/utils';
 import BtnXlsDownload from '@/shared/components/common/BtnXlsDownload';
+import { isAnswerInPeriod } from '@/modules/forms/features/custom-forms/answer-period';
 
 interface VehicleChecklistReportProps {
   onClose: () => void;
@@ -85,26 +86,12 @@ export function VehicleChecklistReport({ checklists, vehicles }: VehicleChecklis
     responses: CheckListWithAnswer[],
     frequency: 'daily' | 'weekly'
   ) => {
-    if (frequency === 'daily') {
-      return responses.find((checklist) =>
-        checklist.form_answers.some((answer) => {
-          const answerDate = new Date((answer.answer as { fecha: string }).fecha);
-          const answerDomain = (answer.answer as { dominio: string }).dominio;
-          return answerDomain === vehicle.domain && isSameDay(answerDate, date);
-        })
-      );
-    } else {
-      const weekStart = startOfWeek(date, { weekStartsOn: 1 });
-      const weekEnd = endOfWeek(date, { weekStartsOn: 1 });
-
-      return responses.find((checklist) =>
-        checklist.form_answers.some((answer) => {
-          const answerDate = new Date((answer.answer as { fecha: string }).fecha);
-          const answerDomain = (answer.answer as { dominio: string }).dominio;
-          return answerDomain === vehicle.domain && isWithinInterval(answerDate, { start: weekStart, end: weekEnd });
-        })
-      );
-    }
+    return responses.find((checklist) =>
+      checklist.form_answers.some((answer) => {
+        const { fecha, dominio } = answer.answer as { fecha?: string; dominio?: string };
+        return dominio === vehicle.domain && isAnswerInPeriod(fecha, date, frequency);
+      })
+    );
   };
 
   // Función para formatear la fecha según la frecuencia
