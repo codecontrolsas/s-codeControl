@@ -611,6 +611,7 @@ model employees {
   training_material_readings       training_material_readings[]
   hse_document_assignments         hse_document_assignments[]
   hse_document_assignment_versions hse_document_assignment_versions[]
+  form_answers                     form_answers[]
 
   // Costos
   asignaciones_mod      asignacion_mod[]
@@ -811,7 +812,9 @@ model documents_employees {
 model documents_employees_logs {
   id                     Int      @id @default(autoincrement())
   documents_employees_id String   @db.Uuid
-  modified_by            String   @db.Uuid
+  // Null cuando el documento lo generó alguien sin usuario (el chofer que firma
+  // un checklist entrando por QR): el trigger copia acá documents_employees.user_id.
+  modified_by            String?  @db.Uuid
   updated_at             DateTime @default(now()) @db.Timestamptz
 
   documents_employees documents_employees @relation(fields: [documents_employees_id], references: [id], onUpdate: Cascade, onDelete: Cascade)
@@ -1116,7 +1119,23 @@ model form_answers {
   form_id    String   @db.Uuid
   answer     Json
 
-  form custom_form @relation(fields: [form_id], references: [id])
+  // Firma de quien completó el checklist, dibujada en pantalla al guardar.
+  // Cada respuesta conserva la suya: cambiar la firma del legajo no altera los
+  // checklists ya firmados. Null en las respuestas anteriores y en los
+  // formularios que no piden firma.
+  // employee_id solo se completa si entró por QR con su CUIL: los usuarios con
+  // email no están vinculados a un legajo.
+  employee_id          String?   @db.Uuid
+  signature_path       String?
+  signed_at            DateTime? @db.Timestamptz
+  signature_ip         String?
+  signature_user_agent String?
+  signer_full_name     String?
+
+  form     custom_form @relation(fields: [form_id], references: [id])
+  employee employees?  @relation(fields: [employee_id], references: [id], onUpdate: Cascade, onDelete: SetNull)
+
+  @@index([employee_id])
 }
 
 model modules {
