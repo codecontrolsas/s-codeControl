@@ -3,6 +3,7 @@
 import { updateVehicleKilometerFromChecklist } from '@/modules/equipment/features/create/actions.server';
 import { CreateNewFormAnswer } from '@/modules/forms/features/answers/actions.server';
 import { missingFieldsMessage, parseKilometraje, scrollToFirstInvalidField } from '@/shared/lib/form-errors';
+import { ChecklistSignatureField, checklistSignatureSchema } from './ChecklistSignatureField';
 import { FormErrorSummary } from './FormErrorSummary';
 import { PDFPreviewDialog } from '@/shared/components/pdf/PDFPreviewDialog';
 import dynamic from 'next/dynamic';
@@ -233,6 +234,7 @@ function generateSchema(config: ChecklistConfig) {
         : z.string().optional();
     }
   });
+  schemaFields.firma = checklistSignatureSchema;
   return z.object(schemaFields);
 }
 
@@ -328,7 +330,8 @@ export default function DynamicChecklistForm({
       return;
     }
 
-    const answer = { ...data, kilometraje: kilometraje.normalized };
+    const { firma, ...respuestas } = data;
+    const answer = { ...respuestas, kilometraje: kilometraje.normalized };
 
     const formId = resetQrSelection ? form_Info[0]?.id : (params.id as string);
     if (!formId) {
@@ -340,7 +343,7 @@ export default function DynamicChecklistForm({
     // petición en vuelo, el navegador la aborta y el checklist no se guarda.
     let result: Awaited<ReturnType<typeof CreateNewFormAnswer>>;
     try {
-      result = await CreateNewFormAnswer(formId, answer);
+      result = await CreateNewFormAnswer(formId, answer, firma);
     } catch {
       toast.error('Ocurrió un error al guardar el checklist. Revisá tu conexión e intentá de nuevo.');
       return;
@@ -619,9 +622,12 @@ export default function DynamicChecklistForm({
             />
             {!defaultAnswer?.length ? (
               <div className="flex flex-col gap-3">
+                <ChecklistSignatureField control={form.control} />
                 <FormErrorSummary control={form.control} onGoToFirstError={() => scrollToFirstInvalidField(formRef.current)} />
                 <div className="flex justify-end">
-                  <Button type="submit">Guardar Checklist</Button>
+                  <Button type="submit" disabled={form.formState.isSubmitting}>
+                    {form.formState.isSubmitting ? 'Guardando...' : 'Guardar Checklist'}
+                  </Button>
                 </div>
               </div>
             ) : null}

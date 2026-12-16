@@ -3,6 +3,16 @@ import { prisma } from '@/shared/lib/prisma';
 import { getActionContext } from '@/shared/lib/server-action-context';
 import { getSession } from '@/shared/lib/session';
 
+// El listado también alimenta la pantalla pública del QR: las firmas no salen de acá.
+const OMIT_SIGNATURE = {
+  employee_id: true,
+  signature_path: true,
+  signed_at: true,
+  signature_ip: true,
+  signature_user_agent: true,
+  signer_full_name: true,
+} as const;
+
 // --- Queries ---
 
 export const fetchCustomForms = async (id_company?: string) => {
@@ -47,7 +57,7 @@ export const fetchCustomForms = async (id_company?: string) => {
       // For filtering form_answers by JSON field, we need to fetch all and filter in JS
       const data = await prisma.custom_form.findMany({
         where: { company_id: companyId || id_company || '' },
-        include: { form_answers: true },
+        include: { form_answers: { omit: OMIT_SIGNATURE } },
       });
 
       // Filter form_answers where answer.movil is in equipments_id
@@ -68,7 +78,7 @@ export const fetchCustomForms = async (id_company?: string) => {
   try {
     const data = await prisma.custom_form.findMany({
       where: { company_id: companyId || id_company || '' },
-      include: { form_answers: true },
+      include: { form_answers: { omit: OMIT_SIGNATURE } },
     });
     return data;
   } catch (error) {
