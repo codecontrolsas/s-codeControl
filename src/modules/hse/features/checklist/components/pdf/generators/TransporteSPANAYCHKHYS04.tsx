@@ -4,7 +4,7 @@ import { Button } from '@/shared/components/ui/button';
 import { DialogDescription, DialogHeader, DialogTitle } from '@/shared/components/ui/dialog';
 import { useLoggedUserStore } from '@/shared/store/loggedUser';
 import { pdf } from '@react-pdf/renderer';
-import { format } from 'date-fns';
+import { formatChecklistDate } from '@/modules/hse/features/checklist/components/pdf/checklist-date';
 import dynamic from 'next/dynamic';
 import { useEffect, useState } from 'react';
 import { BaseChecklistLayout } from '@/modules/hse/features/checklist/components/pdf/layouts/BaseChecklistLayout';
@@ -139,7 +139,7 @@ export const TransporteSPANAYCHKHYS04 = ({
   const pdfContent = (
     <BaseChecklistLayout
       data={{
-        fecha: data?.fecha?format(new Date(data?.fecha as string), 'dd-MM-yyyy'):undefined,
+        fecha: formatChecklistDate(data?.fecha),
         conductor: data?.chofer,
         interno: data?.interno,
         dominio: data?.dominio,
@@ -162,7 +162,7 @@ export const TransporteSPANAYCHKHYS04 = ({
     link.href = url;
     // Generar nombre personalizado
     const fileName =
-      `${title}_${data?.dominio || ''}-(${format(new Date(data?.fecha as string), 'dd-MM-yyyy') ? format(new Date(data?.fecha as string), 'dd-MM-yyyy') : ''}).pdf`.replace(
+      `${title}_${data?.dominio || ''}-(${formatChecklistDate(data?.fecha)}).pdf`.replace(
         /\s+/g,
         '_'
       );
