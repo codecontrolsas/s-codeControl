@@ -6,7 +6,7 @@ import dynamic from 'next/dynamic';
 import { checklistItems } from '@/modules/hse/features/checklist/components/ChecklistSergio';
 import { DialogDescription, DialogHeader, DialogTitle } from '@/shared/components/ui/dialog';
 import { Button } from '@/shared/components/ui/button';
-import { format } from 'date-fns';
+import { formatChecklistDate } from '@/modules/hse/features/checklist/components/pdf/checklist-date';
 import { pdf } from '@react-pdf/renderer';
 
 // Importación dinámica del PDFViewer
@@ -434,7 +434,7 @@ export const TransporteSPANAYCHKHYS03 = ({ data, preview = true, companyLogo, si
     link.href = url;
     // Generar nombre personalizado
     const fileName =
-      `${title}_${data?.dominio || ''}-(${format(new Date(data?.fecha as string), 'dd-MM-yyyy') ? format(new Date(data?.fecha as string), 'dd-MM-yyyy') : ''}).pdf`.replace(
+      `${title}_${data?.dominio || ''}-(${formatChecklistDate(data?.fecha)}).pdf`.replace(
         /\s+/g,
         '_'
       );

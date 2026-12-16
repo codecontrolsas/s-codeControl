@@ -1,6 +1,6 @@
 'use client';
 
-import { format, startOfDay, endOfDay, startOfWeek, endOfWeek, addDays, addWeeks, isSameDay, isWithinInterval } from 'date-fns';
+import { format, startOfDay, endOfDay, startOfWeek, endOfWeek, addDays, addWeeks } from 'date-fns';
 import { es } from 'date-fns/locale';
 import { CalendarIcon, CheckCircle2, Clock, FileDown, Truck } from 'lucide-react';
 import { useState } from 'react';
@@ -16,6 +16,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/shared/components/ui/table';
 import { cn } from '@/shared/lib/utils';
 import BtnXlsDownload from '@/shared/components/common/BtnXlsDownload';
+import { getVehiclePeriodStatus } from '@/modules/forms/features/custom-forms/vehicle-report';
 
 interface VehicleChecklistReportProps {
   onClose: () => void;
@@ -50,7 +51,7 @@ export function VehicleChecklistReport({ checklists, vehicles }: VehicleChecklis
 
   // Función para obtener la frecuencia del formulario seleccionado
   const getFormFrequency = (formId: string): 'daily' | 'weekly' => {
-    const selectedChecklist = checklists.find((checklist) => (checklist?.form as { id: string })?.id === formId);
+    const selectedChecklist = checklists.find((checklist) => checklist.id === formId);
     return ((selectedChecklist?.form as any)?.frequency as string) === 'Semanal' ? 'weekly' : 'daily';
   };
 
@@ -69,42 +70,6 @@ export function VehicleChecklistReport({ checklists, vehicles }: VehicleChecklis
       currentDate = frequency === 'daily' ? addDays(currentDate, 1) : addWeeks(currentDate, 1);
     }
     return dates;
-  };
-
-  // Función para obtener el conductor de una respuesta
-  const getDriverFromResponse = (response: CheckListWithAnswer) => {
-    return response.form_answers.find(answer => 
-      (answer.answer as { chofer?: string })?.chofer
-    )?.answer as { chofer: string } | undefined;
-  };
-
-  // Función para verificar si un vehículo tiene respuesta en una fecha o semana específica
-  const hasResponseInPeriod = (
-    vehicle: VehicleWithBrand,
-    date: Date,
-    responses: CheckListWithAnswer[],
-    frequency: 'daily' | 'weekly'
-  ) => {
-    if (frequency === 'daily') {
-      return responses.find((checklist) =>
-        checklist.form_answers.some((answer) => {
-          const answerDate = new Date((answer.answer as { fecha: string }).fecha);
-          const answerDomain = (answer.answer as { dominio: string }).dominio;
-          return answerDomain === vehicle.domain && isSameDay(answerDate, date);
-        })
-      );
-    } else {
-      const weekStart = startOfWeek(date, { weekStartsOn: 1 });
-      const weekEnd = endOfWeek(date, { weekStartsOn: 1 });
-
-      return responses.find((checklist) =>
-        checklist.form_answers.some((answer) => {
-          const answerDate = new Date((answer.answer as { fecha: string }).fecha);
-          const answerDomain = (answer.answer as { dominio: string }).dominio;
-          return answerDomain === vehicle.domain && isWithinInterval(answerDate, { start: weekStart, end: weekEnd });
-        })
-      );
-    }
   };
 
   // Función para formatear la fecha según la frecuencia
@@ -133,17 +98,19 @@ export function VehicleChecklistReport({ checklists, vehicles }: VehicleChecklis
       status: 'Completado' | 'Pendiente';
       vehicle: VehicleWithBrand;
       intern_number: string | null;
-      conductor: string | null | undefined;
-      checklist?: CheckListWithAnswer;
+      conductor: string | null;
     }> = [];
 
     // Para cada fecha en el rango
     dates.forEach((date) => {
       // Para cada vehículo
       vehicles.forEach((vehicle) => {
-        const checklistResponse = hasResponseInPeriod(vehicle, date, checklists, frequency);
-        const hasResponse = !!checklistResponse;
-        const conductor = checklistResponse ? getDriverFromResponse(checklistResponse)?.chofer : null;
+        const { completed: hasResponse, conductor } = getVehiclePeriodStatus(checklists, {
+          formId: selectedForm,
+          domain: vehicle.domain,
+          date,
+          frequency,
+        });
 
         // Si estamos mostrando todos o si el estado coincide con el filtro
         if (
@@ -160,7 +127,6 @@ export function VehicleChecklistReport({ checklists, vehicles }: VehicleChecklis
             vehicle: vehicle,
             intern_number: vehicle.intern_number,
             conductor,
-            checklist: checklistResponse,
           });
         }
       });
@@ -200,8 +166,8 @@ export function VehicleChecklistReport({ checklists, vehicles }: VehicleChecklis
               <SelectContent>
                 {checklists.map((checklist) => (
                   <SelectItem
-                    key={(checklist?.form as { id: string })?.id}
-                    value={(checklist?.form as { id: string })?.id ?? ''}
+                    key={checklist.id}
+                    value={checklist.id}
                   >
                     {(checklist?.form as { title: string })?.title}
                   </SelectItem>

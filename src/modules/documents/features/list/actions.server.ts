@@ -676,8 +676,8 @@ export type DocumentLogEntry = {
   validity: string | null; // vencimiento vigente del documento
 };
 
-async function resolveModifiers(ids: string[]) {
-  const uniqueIds = [...new Set(ids.filter(Boolean))];
+async function resolveModifiers(ids: (string | null)[]) {
+  const uniqueIds = [...new Set(ids.filter((id): id is string => Boolean(id)))];
   if (uniqueIds.length === 0) return new Map<string, { email: string | null; fullname: string | null }>();
   const profiles = await prisma.profile.findMany({
     where: { id: { in: uniqueIds } },
@@ -697,8 +697,8 @@ export const fetchDocumentEmployeesLogs = async (documentId: string): Promise<Do
     const modifiers = await resolveModifiers(logs.map((l) => l.modified_by));
     return logs.map((l) => ({
       id: l.id,
-      modifierEmail: modifiers.get(l.modified_by)?.email ?? null,
-      modifierName: modifiers.get(l.modified_by)?.fullname ?? null,
+      modifierEmail: modifiers.get(l.modified_by ?? '')?.email ?? null,
+      modifierName: modifiers.get(l.modified_by ?? '')?.fullname ?? null,
       updatedAt: l.updated_at.toISOString(),
       validity: l.documents_employees?.validity ?? null,
     }));

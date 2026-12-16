@@ -2,6 +2,7 @@ import { fetchSingEmployee } from '@/modules/employees/features/detail/actions.s
 import { findEmployeeByFullName } from '@/modules/employees/features/list/actions.server';
 import { fetchAllEquipment } from '@/modules/equipment/features/list/actions.server';
 import { fetchAnswerById } from '@/modules/forms/features/answers/actions.server';
+import { getChecklistSignatureSrc } from '@/modules/forms/features/answers/checklist-signature.server';
 import DynamicFormWrapper from '@/modules/hse/features/checklist/components/DynamicFormWrapper';
 
 async function page({ params }: { params: Promise<{ id: string }> }) {
@@ -20,14 +21,16 @@ async function page({ params }: { params: Promise<{ id: string }> }) {
     intern_number: equipment.intern_number,
   }));
   const choferName = (answer[0].answer as any)?.chofer;
-  let singurl : any = '';
+  const signaturePath = answer[0].signature_path;
+  let singurl: string | null = null;
 
-  if (choferName) {
+  if (signaturePath) {
+    singurl = await getChecklistSignatureSrc(signaturePath);
+  } else if (choferName) {
+    // Checklists anteriores a la firma en pantalla: se usa la del legajo,
+    // buscando al empleado por el nombre que quedó en la respuesta.
     const data = await findEmployeeByFullName(choferName);
-    if (data?.id) {
-      const singEmployee = await fetchSingEmployee(data?.id as string);
-      singurl = singEmployee  || ''
-    }
+    if (data?.id) singurl = await fetchSingEmployee(data.id as string);
   }
 
 

@@ -349,8 +349,8 @@ export const archiveCertificateInEmployeeFile = async (attemptId: string, pdf: B
     }
 
     // El trigger log_document_employee_changes copia NEW.user_id a
-    // documents_employees_logs.modified_by, que es NOT NULL: sin usuario el
-    // insert falla con un error de constraint que no dice nada.
+    // documents_employees_logs.modified_by: sin usuario la constancia quedaría
+    // en el historial sin autor.
     const user = await fetchCurrentUser();
     if (!user?.id) {
       return { success: false as const, error: 'No se pudo identificar al usuario para archivar la constancia' };

@@ -8,6 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/shared/components/ui
 import { updateVehicleKilometerFromChecklist } from '@/modules/equipment/features/create/actions.server';
 import { CreateNewFormAnswer } from '@/modules/forms/features/answers/actions.server';
 import { missingFieldsMessage, parseKilometraje, scrollToFirstInvalidField } from '@/shared/lib/form-errors';
+import { ChecklistSignatureField, checklistSignatureSchema } from './ChecklistSignatureField';
 import { FormErrorSummary } from './FormErrorSummary';
 import { cn } from '@/shared/lib/utils';
 import { useLoggedUserStore } from '@/shared/store/loggedUser';
@@ -123,6 +124,7 @@ const formSchema = z.object({
   hora: z.string().min(1, { message: 'Hora es requerida' }),
   ...createChecklistSchema(checklistItems),
   observaciones: z.string().optional(),
+  firma: checklistSignatureSchema,
 });
 
 export default function VehicleInspectionChecklist({
@@ -225,7 +227,8 @@ export default function VehicleInspectionChecklist({
       return;
     }
 
-    const answer = { ...data, kilometraje: kilometraje.normalized };
+    const { firma, ...respuestas } = data;
+    const answer = { ...respuestas, kilometraje: kilometraje.normalized };
 
     const formId = resetQrSelection ? form_Info[0]?.id : (params.id as string);
     if (!formId) {
@@ -237,7 +240,7 @@ export default function VehicleInspectionChecklist({
     // petición en vuelo, el navegador la aborta y el checklist no se guarda.
     let result: Awaited<ReturnType<typeof CreateNewFormAnswer>>;
     try {
-      result = await CreateNewFormAnswer(formId, answer);
+      result = await CreateNewFormAnswer(formId, answer, firma);
     } catch {
       toast.error('Ocurrió un error al guardar el checklist. Revisá tu conexión e intentá de nuevo.');
       return;
@@ -598,10 +601,11 @@ export default function VehicleInspectionChecklist({
 
             {defaultAnswer?.length ? null : (
               <div className="flex flex-col gap-3">
+                <ChecklistSignatureField control={form.control} />
                 <FormErrorSummary control={form.control} onGoToFirstError={irAlPrimerError} />
                 <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center space-y-4 sm:space-y-0">
-                  <Button type="submit" className="w-full sm:w-auto">
-                    Guardar Checklist
+                  <Button type="submit" className="w-full sm:w-auto" disabled={form.formState.isSubmitting}>
+                    {form.formState.isSubmitting ? 'Guardando...' : 'Guardar Checklist'}
                   </Button>
                 </div>
               </div>

@@ -165,6 +165,7 @@ const styles = StyleSheet.create({
   signatureImage: {
     width: 120,
     aspectRatio: 16 / 9,
+    objectFit: 'contain',
     marginBottom: 1,
   },
   signatureText: {
