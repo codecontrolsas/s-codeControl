@@ -17,9 +17,9 @@ on:
       deploy_webhook: { required: true }
 
 jobs:
-  # Se queda en ubuntu-latest a proposito: tiene el webhook de produccion.
+  # Corre en el runner que indique la variable CI_RUNNER (hoy el runner propio vps-trabajo).
   deploy:
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
     permissions:
       contents: read
     steps:
