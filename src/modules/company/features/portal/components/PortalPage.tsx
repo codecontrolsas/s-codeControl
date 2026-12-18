@@ -30,10 +30,7 @@ import {
 } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
-import { approveUserRequest, getPendingRequests, removeUserAccess } from '../actions/actions';
-
-// Server actions que se implementarán luego
-// import { approveUserRequest, rejectUserRequest, blockUser, unblockUser, resetUserPassword } from '../actions/portalActions';
+import { approveUserRequest, getPendingRequests, removeUserAccess, sendPortalPasswordReset } from '../actions/actions';
 
 export default function AcceptPage({
   pendingRequests,
@@ -85,6 +82,7 @@ export default function AcceptPage({
   const handlePendingAction = (request: (typeof formattedPendingRequests)[0], action: 'approve' | 'reject') => {
     setSelectedRequest(request);
     setSelectedUser(null);
+    setMessage(null);
     setModalAction(action);
   };
 
@@ -94,6 +92,7 @@ export default function AcceptPage({
   ) => {
     setSelectedUser(user);
     setSelectedRequest(null);
+    setMessage(null);
     setModalAction(action);
   };
 
@@ -138,12 +137,11 @@ export default function AcceptPage({
           // });
 
         } else if (modalAction === 'reset-password') {
-          // Llamada a server action para resetear contraseña (a implementar)
-          // await resetUserPassword({
-          //   userId: selectedUser.user_id,
-          //   email: selectedUser.email,
-          // });
-
+          const result = await sendPortalPasswordReset(selectedUser.user_id);
+          if (!result.ok) {
+            setMessage({ type: 'error', text: result.error ?? 'No se pudo enviar el correo' });
+            return;
+          }
         }
 
         // Mostrar mensaje de éxito
@@ -154,7 +152,7 @@ export default function AcceptPage({
               ? 'Usuario bloqueado correctamente'
               : modalAction === 'unblock'
                 ? 'Usuario desbloqueado correctamente'
-                : 'Correo de recuperación de contraseña enviado',
+                : `Correo enviado a ${selectedUser.email}: el empleado elige la contraseña nueva desde el link`,
         });
       }
 
@@ -538,6 +536,13 @@ export default function AcceptPage({
                   )}
                 </div>
               </div>
+            )}
+
+            {message?.type === 'error' && (
+              <Alert variant="destructive">
+                <AlertCircle className="h-4 w-4" />
+                <AlertDescription>{message.text}</AlertDescription>
+              </Alert>
             )}
 
             <DialogFooter>
