@@ -423,6 +423,14 @@ export default function AcceptPage({
                             <TableCell>{getStatusBadge(user.status)}</TableCell>
                             <TableCell>
                               <div className="flex flex-wrap gap-2">
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() => handleUserAction(user, 'reset-password')}
+                                >
+                                  <KeyRound className="h-4 w-4 mr-1" />
+                                  Cambiar contraseña
+                                </Button>
                                 <Button size="sm" variant="destructive" onClick={() => handleUserAction(user, 'block')}>
                                   <ShieldOff className="h-4 w-4 mr-1" />
                                   Remover acceso
