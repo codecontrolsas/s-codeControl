@@ -6,6 +6,8 @@ import {
   getVoucherTypeSupplierError,
   isVatFreeVoucherType,
   isVoucherTypeAllowedForSupplier,
+  mustChooseVoucherType,
+  SELECTABLE_SUPPLIER_TAX_CONDITIONS,
 } from './purchase-voucher-rules';
 
 describe('getVoucherLetter', () => {
@@ -42,8 +44,15 @@ describe('isVoucherTypeAllowedForSupplier', () => {
     expect(isVoucherTypeAllowedForSupplier('FACTURA_B', 'MONOTRIBUTISTA')).toBe(false);
   });
 
-  it('quien no es monotributista solo emite A y B', () => {
-    for (const condition of ['RESPONSABLE_INSCRIPTO', 'NO_RESPONSABLE', 'EXENTO', 'CONSUMIDOR_FINAL']) {
+  it('del exento se admite cualquier letra', () => {
+    for (const type of ['FACTURA_A', 'FACTURA_B', 'FACTURA_C', 'NOTA_CREDITO_C', 'NOTA_DEBITO_B', 'RECIBO']) {
+      expect(isVoucherTypeAllowedForSupplier(type, 'EXENTO')).toBe(true);
+      expect(getVoucherTypeSupplierError(type, 'EXENTO')).toBeNull();
+    }
+  });
+
+  it('el resto solo emite A y B', () => {
+    for (const condition of ['RESPONSABLE_INSCRIPTO', 'NO_RESPONSABLE', 'CONSUMIDOR_FINAL']) {
       expect(isVoucherTypeAllowedForSupplier('FACTURA_A', condition)).toBe(true);
       expect(isVoucherTypeAllowedForSupplier('NOTA_DEBITO_B', condition)).toBe(true);
       expect(isVoucherTypeAllowedForSupplier('FACTURA_C', condition)).toBe(false);
@@ -72,6 +81,19 @@ describe('getVoucherTypeSupplierError', () => {
   it('explica el motivo según la condición', () => {
     expect(getVoucherTypeSupplierError('FACTURA_A', 'MONOTRIBUTISTA')).toMatch(/solo puede emitir comprobantes C/);
     expect(getVoucherTypeSupplierError('FACTURA_C', 'RESPONSABLE_INSCRIPTO')).toMatch(/solo A o B/);
+  });
+});
+
+describe('proveedor exento', () => {
+  it('el tipo lo indica el usuario; en el resto se propone uno', () => {
+    expect(mustChooseVoucherType('EXENTO')).toBe(true);
+    for (const condition of ['RESPONSABLE_INSCRIPTO', 'MONOTRIBUTISTA', 'NO_RESPONSABLE', null, undefined]) {
+      expect(mustChooseVoucherType(condition)).toBe(false);
+    }
+  });
+
+  it('se puede asignar a un proveedor', () => {
+    expect(SELECTABLE_SUPPLIER_TAX_CONDITIONS).toContain('EXENTO');
   });
 });
 

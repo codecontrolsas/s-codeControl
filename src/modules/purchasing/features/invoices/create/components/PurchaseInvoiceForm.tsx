@@ -14,6 +14,7 @@ import {
   getVoucherTypeSupplierError,
   isVatFreeVoucherType,
   isVoucherTypeAllowedForSupplier,
+  mustChooseVoucherType,
 } from '@/shared/lib/purchase-voucher-rules';
 import {
   createPurchaseInvoice,
@@ -227,12 +228,15 @@ export default function PurchaseInvoiceForm({ suppliers: initialSuppliers, produ
 
   // Al elegir proveedor se acomoda la letra, salvo que el tipo ya venga cargado
   // a mano o por la lectura AI: ahí se avisa en vez de cambiarlo en silencio.
+  // Con un proveedor exento queda vacío para que el usuario lo indique.
   const voucherTypeTouchedRef = useRef(false);
   useEffect(() => {
     if (isEditMode || !supplierTaxCondition) return;
     if (voucherTypeTouchedRef.current) return;
     const current = form.getValues('voucher_type') as string;
-    const next = coerceVoucherTypeForSupplier(current, supplierTaxCondition);
+    const next = mustChooseVoucherType(supplierTaxCondition)
+      ? ''
+      : coerceVoucherTypeForSupplier(current || 'FACTURA_A', supplierTaxCondition);
     if (next !== current) form.setValue('voucher_type', next as FormValues['voucher_type']);
   }, [supplierTaxCondition]);
 
@@ -830,9 +834,14 @@ export default function PurchaseInvoiceForm({ suppliers: initialSuppliers, produ
             <FormField control={form.control} name="voucher_type" render={({ field }) => (
               <FormItem><FormLabel className="flex items-center">Tipo *<FieldStatusBadge status={fieldStatus('voucher_type')} /></FormLabel>
                 <Select onValueChange={(v) => { voucherTypeTouchedRef.current = true; field.onChange(v); }} value={field.value}>
-                  <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl>
+                  <FormControl><SelectTrigger ref={field.ref}><SelectValue placeholder="Seleccionar tipo" /></SelectTrigger></FormControl>
                   <SelectContent>{voucherTypeOptions.map(([v, l]) => <SelectItem key={v} value={v}>{l}</SelectItem>)}</SelectContent>
                 </Select>
+                {mustChooseVoucherType(supplierTaxCondition) && (
+                  <p className="text-xs text-muted-foreground">
+                    Proveedor exento: indicá el tipo que figura en la factura.
+                  </p>
+                )}
                 {voucherTypeError && <p className="text-xs font-medium text-destructive">{voucherTypeError}</p>}
                 <FormMessage /></FormItem>
             )} />
