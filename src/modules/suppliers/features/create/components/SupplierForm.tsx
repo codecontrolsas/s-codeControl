@@ -134,8 +134,8 @@ export default function SupplierForm({ supplier }: Props) {
                 <Select onValueChange={field.onChange} value={field.value}>
                   <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl>
                   <SelectContent>
-                    {/* Exento y Consumidor Final son condiciones de clientes: solo se
-                        muestran si el proveedor ya las tenía cargadas. */}
+                    {/* Consumidor Final es una condición de clientes: solo se muestra
+                        si el proveedor ya la tenía cargada. */}
                     {Object.entries(TAX_CONDITION_LABELS)
                       .filter(([value]) =>
                         (SELECTABLE_SUPPLIER_TAX_CONDITIONS as readonly string[]).includes(value) ||
