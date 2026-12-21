@@ -2,6 +2,7 @@
  * Reglas fiscales de los comprobantes de compra según la condición del proveedor.
  *
  *   - Monotributista      → solo comprobantes C (Factura, NC y ND).
+ *   - Exento              → cualquier letra: la indica el usuario según la factura.
  *   - Cualquier otra      → solo comprobantes A y B.
  *   - Recibo              → no lleva letra, se admite siempre.
  *   - Comprobantes C      → nunca discriminan IVA: las líneas van al 0 %.
@@ -26,6 +27,15 @@ export function isVatFreeVoucherType(voucherType: string): boolean {
 }
 
 const MONOTRIBUTISTA = 'MONOTRIBUTISTA';
+const EXENTO = 'EXENTO';
+
+/**
+ * Proveedores de los que no se puede deducir la letra: el formulario no propone
+ * ningún tipo y el usuario tiene que indicarlo.
+ */
+export function mustChooseVoucherType(taxCondition: string | null | undefined): boolean {
+  return taxCondition === EXENTO;
+}
 
 /**
  * Letras que puede emitir un proveedor. Sin condición conocida (proveedor
@@ -35,6 +45,7 @@ export function getAllowedVoucherLetters(
   taxCondition: string | null | undefined
 ): readonly VoucherLetter[] | null {
   if (!taxCondition) return null;
+  if (taxCondition === EXENTO) return ['A', 'B', 'C'];
   return taxCondition === MONOTRIBUTISTA ? ['C'] : ['A', 'B'];
 }
 
@@ -74,12 +85,13 @@ export function coerceVoucherTypeForSupplier(
 }
 
 /**
- * Condiciones fiscales que se pueden asignar a un proveedor. Exento y
- * Consumidor Final son condiciones de clientes: siguen en el enum de la base
- * por los proveedores ya cargados, pero no se ofrecen al crear o editar.
+ * Condiciones fiscales que se pueden asignar a un proveedor. Consumidor Final es
+ * una condición de clientes: sigue en el enum de la base por los proveedores ya
+ * cargados, pero no se ofrece al crear o editar.
  */
 export const SELECTABLE_SUPPLIER_TAX_CONDITIONS = [
   'RESPONSABLE_INSCRIPTO',
   'MONOTRIBUTISTA',
+  'EXENTO',
   'NO_RESPONSABLE',
 ] as const;

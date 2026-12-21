@@ -37,6 +37,7 @@ type TaxCondition = z.infer<typeof quickSupplierSchema>['tax_condition'];
 const TAX_CONDITION_LABELS: Record<TaxCondition, string> = {
   RESPONSABLE_INSCRIPTO: 'Responsable Inscripto',
   MONOTRIBUTISTA: 'Monotributista',
+  EXENTO: 'Exento',
   NO_RESPONSABLE: 'No Responsable',
 };
 
