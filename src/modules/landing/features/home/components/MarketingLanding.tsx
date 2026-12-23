@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
+import Clients from './Clients';
 import styles from './MarketingLanding.module.css';
 
 const CONTACT_EMAIL = 'ventas@codecontrol.com.ar';
@@ -167,6 +168,7 @@ export default function MarketingLanding() {
           <span>Construcción</span>
           <span>Operaciones y mantenimiento</span>
         </div>
+        <Clients />
         <section className={styles['wrap'] + ' ' + styles['section']} id="soluciones">
           <div className={styles['section-head']}>
             <h2>
