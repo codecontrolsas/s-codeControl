@@ -344,6 +344,32 @@
 .landing .audience span {
   white-space: nowrap;
 }
+.landing .clients {
+  padding-top: 80px;
+}
+/* Filas centradas: con cualquier cantidad de logos la última fila no deja un hueco a un costado. */
+.landing .clients-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  row-gap: 24px;
+}
+.landing .clients-list li {
+  flex: 0 0 25%;
+  height: 112px;
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.landing .clients-list img {
+  width: var(--logo-width);
+  max-width: 100%;
+  height: auto;
+}
 .landing section {
   scroll-margin-top: 100px;
 }
@@ -786,6 +812,20 @@
   }
   .landing .audience span {
     font-size: 13px;
+  }
+  .landing .clients {
+    padding-top: 48px;
+  }
+  .landing .clients-list {
+    row-gap: 8px;
+  }
+  .landing .clients-list li {
+    flex-basis: 50%;
+    height: 96px;
+    padding: 0 12px;
+  }
+  .landing .clients-list img {
+    width: calc(var(--logo-width) * 0.78);
   }
   .landing .section {
     padding-top: 60px;
