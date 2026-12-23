@@ -347,6 +347,9 @@
 .landing .clients {
   padding-top: 80px;
 }
+.landing .clients .section-head p {
+  text-wrap: pretty;
+}
 /* Filas centradas: con cualquier cantidad de logos la última fila no deja un hueco a un costado. */
 .landing .clients-list {
   list-style: none;
