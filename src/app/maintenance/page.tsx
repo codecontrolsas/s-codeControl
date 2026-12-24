@@ -124,7 +124,7 @@ function CodeControlLogin() {
           }
           companyIdForPicker = await getFirstCompanyIdForProfile(currentUser.id);
         } else {
-          const employeeData = await fetchEmployeeByCuil(cuil || '');
+          const employeeData = await fetchEmployeeByCuil(cuil || '', equipment_id);
 
           if (!employeeData || employeeData.length === 0) {
             throw new Error('Empleado no encontrado.');

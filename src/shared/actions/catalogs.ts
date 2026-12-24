@@ -98,12 +98,25 @@ export const fetchPresentedDocumentsForAuditor = async () => {
   }
 };
 
-export const fetchEmployeeByCuil = async (cuil: string) => {
+/**
+ * Legajos de una persona por CUIL. El primero es el que hay que usar: una misma
+ * persona puede tener legajo en más de una empresa (o uno viejo dado de baja).
+ * Primero va el de la empresa dueña del equipo, si se indica uno, y a igualdad
+ * el activo antes que el dado de baja.
+ */
+export const fetchEmployeeByCuil = async (cuil: string, equipmentId?: string | null) => {
+  if (!cuil) return [];
   try {
-    const data = await prisma.employees.findMany({
-      where: { cuil },
-    });
-    return data;
+    const [employees, equipment] = await Promise.all([
+      prisma.employees.findMany({ where: { cuil }, orderBy: { created_at: 'desc' } }),
+      equipmentId
+        ? prisma.vehicles.findUnique({ where: { id: equipmentId }, select: { company_id: true } })
+        : null,
+    ]);
+    const companyId = equipment?.company_id;
+    const priority = (employee: (typeof employees)[number]) =>
+      (companyId && employee.company_id === companyId ? 2 : 0) + (employee.is_active ? 1 : 0);
+    return employees.sort((a, b) => priority(b) - priority(a));
   } catch (error) {
     console.error('Error fetching employee by cuil:', error);
     return [];
