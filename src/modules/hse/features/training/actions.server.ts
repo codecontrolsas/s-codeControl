@@ -1543,6 +1543,10 @@ export const updateTrainingRecordFields = async (
 
     if (!current) return { success: false as const, error: 'No se encontró la capacitación' };
 
+    if (current.status === 'Cerrada') {
+      return { success: false as const, error: 'La capacitación está cerrada: el registro es definitivo y no se puede editar' };
+    }
+
     const isPublished = options.willBePublished ?? current.status === 'Publicado';
     if (isPublished) {
       const errors = validateForPublish(data);

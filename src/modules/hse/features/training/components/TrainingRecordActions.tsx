@@ -27,6 +27,7 @@ import {
 import { TrainingCertificateLayout } from './pdf/TrainingCertificateLayout';
 import { TrainingEvaluationLayout } from './pdf/TrainingEvaluationLayout';
 import { TrainingRecordLayout } from './pdf/TrainingRecordLayout';
+import { TrainingRecordEditDialog } from './training-record-edit-dialog';
 
 const download = (blob: Blob, fileName: string) => {
   const url = URL.createObjectURL(blob);
@@ -117,6 +118,9 @@ export function TrainingRecordActions({
         {isDownloading ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
         {isClosed ? 'Descargar registro definitivo' : 'Descargar registro provisorio'}
       </Button>
+
+      {/* Cerrada, el registro es definitivo y el acta ya no se toca. */}
+      {!isClosed && <TrainingRecordEditDialog trainingId={trainingId} />}
 
       {!isClosed && status === 'Publicado' && (
         <AlertDialog>
