@@ -1,6 +1,7 @@
 import DocumentTable from '@/modules/documents/features/list/components/DocumentTable';
 import { fetchDiagramsByEmployeeId, fetchDiagramsHistoryByEmployeeId, fetchDiagramsTypes } from '@/modules/employees/features/diagrams/actions.server';
 import EmployeeComponent from '@/modules/employees/features/create/components/EmployeeComponent';
+import { getKeysAccess } from '@/modules/employees/features/keys/server/access';
 import { Card, CardFooter } from '@/shared/components/ui/card';
 import { cn } from '@/shared/lib/utils';
 import { getRole } from '@/shared/lib/utils/getRole';
@@ -11,7 +12,7 @@ import { cookies } from 'next/headers';
 
 export default async function EmployeeFormAction({ searchParams: searchParamsPromise }: { searchParams: Promise<any> }) {
   const searchParams = await searchParamsPromise;
-  const role = await getRole();
+  const [role, keysAccess] = await Promise.all([getRole(), getKeysAccess()]);
 
   const coockiesStore = await cookies();
   const company_id = coockiesStore.get('actualComp')?.value;
@@ -148,6 +149,7 @@ export default async function EmployeeFormAction({ searchParams: searchParamsPro
           diagrams_types={diagrams_types2}
           activeEmploees={[formattedEmployee]}
           historyData={historyData}
+          keysAccess={keysAccess && { canEdit: keysAccess.canEdit }}
         >
           <DocumentTable user={formattedEmployee} role={role || ''} employee_id={formattedEmployee?.id || ''} />
         </EmployeeComponent>

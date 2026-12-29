@@ -68,5 +68,7 @@ export interface EmployeeComponentProps {
         covenant_id: string;
       }[]
     | undefined;
+  /** Solo en las empresas que usan llaves de combustible y tacógrafo. */
+  keysAccess?: { canEdit: boolean } | null;
   children: React.ReactNode;
 }
