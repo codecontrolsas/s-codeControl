@@ -9,6 +9,7 @@
  */
 
 import { fetchCurrentUser } from '@/shared/actions/auth';
+import { getEmbeddedImage, getEmbeddedLogo } from '@/shared/lib/embedded-image.server';
 import { prisma } from '@/shared/lib/prisma';
 import { storageServer } from '@/shared/lib/storage-server';
 import { revalidatePath } from 'next/cache';
@@ -35,8 +36,9 @@ const CERTIFICATE_DOCUMENT_TYPE = 'Capacitación';
 
 const getCompanyId = async () => (await cookies()).get('actualComp')?.value ?? null;
 
-const toPublicUrl = async (path: string | null | undefined) =>
-  path ? await storageServer.getPublicUrl('documents', path) : null;
+/** Los PDF se arman en el navegador: las firmas van embebidas para no depender de CORS. */
+const toEmbeddedSignature = async (path: string | null | undefined) =>
+  path ? await getEmbeddedImage('documents', path) : null;
 
 const toIsoDate = (value: Date | null | undefined) => (value ? value.toISOString().split('T')[0] : null);
 
@@ -106,7 +108,7 @@ export const buildTrainingRecord = async (trainingId: string): Promise<TrainingR
         attempt.signer_full_name ??
         `${attempt.employee.lastname ?? ''} ${attempt.employee.firstname ?? ''}`.trim(),
       position: attempt.signer_position ?? attempt.employee.hierarchy_rel?.name ?? '',
-      signature_url: await toPublicUrl(attempt.signature_path),
+      signature_url: await toEmbeddedSignature(attempt.signature_path),
       result: `${attempt.score ?? 0}/${attempt.max_score} – Aprobado`,
     }))
   );
@@ -125,7 +127,7 @@ export const buildTrainingRecord = async (trainingId: string): Promise<TrainingR
     instructor_name: training.instructor?.full_name ?? null,
     instructor_position: training.instructor?.position ?? null,
     instructor_licenses: training.instructor?.license_numbers ?? null,
-    instructor_signature_url: await toPublicUrl(training.instructor?.signature_path),
+    instructor_signature_url: await toEmbeddedSignature(training.instructor?.signature_path),
     topics: training.topics,
     teaching_resources: training.teaching_resources,
     material_delivered: training.material_delivered,
@@ -139,7 +141,7 @@ export const buildTrainingRecord = async (trainingId: string): Promise<TrainingR
   return {
     header,
     rows,
-    logoUrl: training.company.company_logo,
+    logoUrl: await getEmbeddedLogo(training.company.company_logo),
     draft: training.status !== 'Cerrada',
     companyName: training.company.company_name,
   };
@@ -189,7 +191,7 @@ export const buildTrainingCertificate = async (
   }
 
   return {
-    logoUrl: training.company.company_logo,
+    logoUrl: await getEmbeddedLogo(training.company.company_logo),
     data: {
       employee_full_name:
         attempt.signer_full_name ??
@@ -212,8 +214,8 @@ export const buildTrainingCertificate = async (
       instructor_name: training.instructor?.full_name ?? null,
       instructor_position: training.instructor?.position ?? null,
       instructor_licenses: training.instructor?.license_numbers ?? null,
-      instructor_signature_url: await toPublicUrl(training.instructor?.signature_path),
-      employee_signature_url: await toPublicUrl(attempt.signature_path),
+      instructor_signature_url: await toEmbeddedSignature(training.instructor?.signature_path),
+      employee_signature_url: await toEmbeddedSignature(attempt.signature_path),
       company_name: training.company.company_name,
     },
   };
@@ -259,7 +261,7 @@ export const buildTrainingEvaluation = async (
   });
 
   return {
-    logoUrl: attempt.training.company.company_logo,
+    logoUrl: await getEmbeddedLogo(attempt.training.company.company_logo),
     data: {
       employee_full_name: `${attempt.employee.lastname ?? ''} ${attempt.employee.firstname ?? ''}`.trim(),
       employee_document: attempt.employee.document_number,
