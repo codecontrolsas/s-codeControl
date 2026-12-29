@@ -12,6 +12,7 @@ import { EmployeeHeader } from '@/modules/employees/features/detail/components/E
 import { EmployeePersonalDataTab } from '@/modules/employees/features/detail/components/EmployeePersonalDataTab';
 import { EmployeeContactDataTab } from '@/modules/employees/features/detail/components/EmployeeContactDataTab';
 import { EmployeeLaboralDataTab } from '@/modules/employees/features/detail/components/EmployeeLaboralDataTab';
+import { EmployeeKeysTab } from '@/modules/employees/features/keys/components/EmployeeKeysTab';
 import { useEmployeeFormLogic } from './useEmployeeForm';
 import { EmployeeComponentProps } from '@/modules/employees/shared/types';
 
@@ -26,6 +27,7 @@ export default function EmployeeComponent({
   activeEmploees,
   historyData,
   role,
+  keysAccess,
 }: EmployeeComponentProps) {
   const {
     form,
@@ -87,8 +89,8 @@ export default function EmployeeComponent({
           onSubmit={form.handleSubmit(accion === 'edit' || accion === 'view' ? onUpdate : onCreate)}
           className="w-full"
         >
-          <Tabs defaultValue="personalData" className="w-full m-4">
-            <TabsList>
+          <Tabs defaultValue="personalData" className="w-full p-4">
+            <TabsList className="h-auto max-w-full flex-wrap justify-start">
               <TabsTrigger value={'personalData'} className={cn(accordion1Errors && 'bg-red-300 text-red-50')}>
                 Datos Personales
               </TabsTrigger>
@@ -100,6 +102,7 @@ export default function EmployeeComponent({
               </TabsTrigger>
               {user && <TabsTrigger value="documents">Documentación</TabsTrigger>}
               {user && <TabsTrigger value="diagrams">Diagramas</TabsTrigger>}
+              {user && keysAccess && <TabsTrigger value="keys">Llaves</TabsTrigger>}
             </TabsList>
             <TabsContent value="personalData" className="px-2 py-2">
               <EmployeePersonalDataTab
@@ -151,6 +154,11 @@ export default function EmployeeComponent({
             <TabsContent value="diagrams" className="px-2 py-2">
               <DiagramDetailEmployeeView role={role} historyData={historyData} diagrams={diagrams as any} diagrams_types={diagrams_types} activeEmploees={activeEmploees} />
             </TabsContent>
+            {user && keysAccess && (
+              <TabsContent value="keys" className="px-2 py-2">
+                <EmployeeKeysTab employeeId={user.id} isActive={!isInactive} canEdit={keysAccess.canEdit} />
+              </TabsContent>
+            )}
             <TooltipProvider delayDuration={100}>
               <Tooltip>
                 <TooltipTrigger asChild>
