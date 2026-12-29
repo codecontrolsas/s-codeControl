@@ -18,3 +18,22 @@ export async function getEmbeddedImage(bucket: StorageBucket, path: string): Pro
     return storageServer.getPublicUrl(bucket, path);
   }
 }
+
+/**
+ * Igual que getEmbeddedImage, para el logo de la empresa, que se guarda como URL
+ * completa. Si no es un archivo del bucket de logos se devuelve tal cual.
+ */
+export async function getEmbeddedLogo(url: string | null | undefined): Promise<string | null> {
+  if (!url) return null;
+
+  const logoBaseUrl = await storageServer.getPublicUrl('logo', '');
+  if (!url.startsWith(logoBaseUrl)) return url;
+
+  const path = url.slice(logoBaseUrl.length).split('?')[0];
+  try {
+    return await getEmbeddedImage('logo', decodeURIComponent(path));
+  } catch {
+    // Un "%" suelto en la URL no se puede decodificar.
+    return url;
+  }
+}
