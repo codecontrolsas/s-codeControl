@@ -395,6 +395,7 @@ model company {
   company_group company_groups? @relation(fields: [company_group_id], references: [id], onUpdate: Cascade, onDelete: SetNull)
 
   employees              employees[]
+  key_deliveries         employee_key_deliveries[]
   vehicles               vehicles[]
   companies_employees    companies_employees[]
   document_types         document_types[]
@@ -612,6 +613,7 @@ model employees {
   hse_document_assignments         hse_document_assignments[]
   hse_document_assignment_versions hse_document_assignment_versions[]
   form_answers                     form_answers[]
+  key_deliveries                   employee_key_deliveries[]
 
   // Costos
   asignaciones_mod      asignacion_mod[]
@@ -622,6 +624,38 @@ model employees {
   // la tabla en cada listado.
   @@index([company_id])
   @@index([company_id, is_active])
+}
+
+enum employee_key_kind {
+  combustible
+  tacografo
+}
+
+/// Entregas de llaves a un empleado (combustible y tacógrafo). Una fila por entrega:
+/// si se le da otra llave, la anterior queda como historial.
+model employee_key_deliveries {
+  id                   String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  company_id           String            @db.Uuid
+  employee_id          String            @db.Uuid
+  kind                 employee_key_kind
+  delivered_at         DateTime          @db.Date
+  /// N° de la llave de tacógrafo ("LLAVE ID" del acta).
+  key_number           String?
+  /// PIN de la llave de combustible, cifrado con shared/lib/crypto.
+  pin_encrypted        String?
+  returned_at          DateTime?         @db.Date
+  /// Constancia firmada, en el bucket document_files.
+  signed_document_path String?
+  signed_document_at   DateTime?         @db.Timestamptz
+  created_by           String?           @db.Uuid
+  created_at           DateTime          @default(now()) @db.Timestamptz
+  updated_at           DateTime          @default(now()) @updatedAt @db.Timestamptz
+
+  company  company   @relation(fields: [company_id], references: [id], onUpdate: Cascade, onDelete: Cascade)
+  employee employees @relation(fields: [employee_id], references: [id], onUpdate: Cascade, onDelete: Cascade)
+
+  @@index([company_id])
+  @@index([employee_id, kind])
 }
 
 model companies_employees {
